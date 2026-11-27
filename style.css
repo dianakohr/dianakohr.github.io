@@ -1,0 +1,232 @@
+/* Shared styles for the CS 180 portfolio */
+:root {
+    --primary-color: #007BFF;
+    --primary-dark: #0056b3;
+    --background-color: #f0f4f8;
+    --card-bg: #ffffff;
+    --text-color: #333333;
+    --muted-color: #666666;
+    --heading-color: #000000;
+    --border-color: #cccccc;
+    --code-bg: #eef1f4;
+    --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    --mono: 'Roboto Mono', monospace;
+    --serif: 'Lora', serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+    font-family: var(--serif);
+    margin: 0;
+    padding: 40px 20px;
+    background-color: var(--background-color);
+    color: var(--text-color);
+    line-height: 1.6;
+}
+
+.container {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+/* Typography */
+h1, h2, h3, h5 { font-family: var(--mono); }
+
+h1 {
+    font-size: 2.2rem;
+    color: var(--heading-color);
+    border-bottom: 2px solid var(--primary-color);
+    padding-bottom: 10px;
+    margin: 0 0 30px;
+}
+
+h2 {
+    font-size: 1.6rem;
+    color: var(--heading-color);
+    border-bottom: 1px dashed var(--border-color);
+    padding-bottom: 5px;
+    margin: 40px 0 15px;
+}
+
+/* Top-level grouping above regular h2 sections (e.g. Part A / Part B) */
+h2.part-heading {
+    font-size: 1.9rem;
+    border-bottom: 2px solid var(--primary-color);
+    margin-top: 50px;
+}
+
+h3 {
+    font-size: 1.25rem;
+    color: var(--primary-color);
+    margin: 0 0 10px;
+}
+
+.project-part h3:not(:first-child) { margin-top: 30px; }
+
+/* h4 = image captions / small labels */
+h4 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-style: italic;
+    font-size: 1rem;
+    color: var(--muted-color);
+    text-align: center;
+    margin: 5px 0 0;
+}
+
+h5 {
+    font-size: 1rem;
+    color: var(--heading-color);
+    margin: 20px 0 5px;
+}
+
+p, ul, ol { margin: 0 0 15px; }
+
+a { color: var(--primary-color); }
+a:hover, a:focus { color: var(--primary-dark); }
+
+pre {
+    background-color: var(--code-bg);
+    padding: 12px 15px;
+    border-radius: 4px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    margin: 0 0 15px;
+}
+
+code { font-family: var(--mono); }
+
+/* Cards */
+.project-part {
+    background-color: var(--card-bg);
+    padding: 20px 30px;
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    margin-bottom: 30px;
+}
+
+.deliverable-box {
+    border: 1px solid var(--border-color);
+    border-left: 5px solid var(--primary-color);
+    background-color: #f9f9f9;
+    padding: 15px;
+    margin: 15px 0 25px;
+}
+
+/* Images */
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+.image-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px 20px;
+    justify-content: center;
+    align-items: flex-start;
+    margin: 20px 0;
+}
+
+.image-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 250px;
+}
+
+.image-item img {
+    display: block;
+    max-width: 100%;
+    margin: 0;
+}
+
+/* Size variants for galleries */
+.image-gallery.small .image-item { max-width: 150px; }
+.image-gallery.large .image-item { max-width: 400px; }
+.image-gallery.full .image-item  { max-width: 100%; }
+
+/* Fixed-column grids (e.g. comparison tables) */
+.grid-gallery-2x3,
+.grid-gallery {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 3), 1fr);
+    gap: 15px;
+    justify-items: center;
+    align-items: start;
+    margin: 20px 0;
+}
+
+.grid-gallery .image-item,
+.grid-gallery-2x3 .image-item { max-width: 100%; }
+
+.cols-2 { --cols: 2; }
+.cols-3 { --cols: 3; }
+.cols-4 { --cols: 4; }
+.cols-5 { --cols: 5; }
+.cols-6 { --cols: 6; }
+
+.pixelated { image-rendering: pixelated; }
+
+/* Navigation */
+.back-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    font-family: var(--mono);
+    color: var(--primary-color);
+    text-decoration: none;
+    padding: 5px 10px;
+    border: 1px solid var(--primary-color);
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+.back-link:hover,
+.back-link:focus {
+    background-color: rgba(0, 123, 255, 0.1);
+    text-decoration: none;
+}
+
+/* Home page */
+.subtitle { margin: 5px 0; }
+
+.projects-list {
+    list-style: none;
+    margin: 30px 0 0;
+    padding: 0;
+}
+
+.project-item {
+    margin-bottom: 15px;
+    background-color: var(--card-bg);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.project-item:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+.project-item a {
+    display: block;
+    padding: 15px 20px;
+    font-family: var(--mono);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.project-item a:hover,
+.project-item a:focus { text-decoration: underline; }
+
+/* Phones */
+@media (max-width: 600px) {
+    body { padding: 20px 12px; }
+    h1 { font-size: 1.6rem; }
+    h2 { font-size: 1.3rem; }
+    .project-part { padding: 15px; }
+    .grid-gallery, .grid-gallery-2x3 { --cols: 2; }
+}
