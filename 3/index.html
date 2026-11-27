@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js" id="MathJax-script" async></script>
 </head>
 <body>
     <div class="container">
@@ -16,10 +17,17 @@
         <h1>Project 3: (Auto)stitching and Photo Mosaics</h1>
 
         <h2>Part A: Image Warping and Mosaicing</h2>
+        <p>This half of the project is a hands-on tour of image warping, with panoramas as the payoff. To stitch two or more photos
+            into a single mosaic, we register them, warp them with a projective transform, resample, and composite the results.
+            The key tool behind all of it is the homography, which we learn to compute and then use for warping.</p>
 
         <section class="project-part">
             <h3>A.1: Shoot the Pictures</h3>
-            <p>Photos with projective (aka perspective) transforms, fixed center of projection:</p>
+            <p>Two photos are related by a projective (perspective) transform when the camera pivots in place: the center of projection
+                stays fixed and only the viewing direction changes. Two things make the later steps much easier: the shots should overlap
+                generously (somewhere around 40&ndash;70%) so there's plenty to register against, and they should be taken in quick succession
+                so the lighting and any moving subjects stay put.</p>
+            <p>Here are my photos with projective transforms, all taken with a fixed center of projection:</p>
             <div class="grid-gallery cols-4">
                 <img src="./media/in/rose_left.jpg" alt="rose_left">
                 <img src="./media/in/rose_right.jpg" alt="rose_right">
@@ -38,6 +46,14 @@
 
         <section class="project-part">
             <h3>A.2: Recover Homographies</h3>
+            <p>To line two images up, we first need the transform that maps one onto the other. Here that's a homography, \(p' = Hp\), where \(H\) is a 3x3 matrix.
+                Since its bottom-right entry is just an overall scale, we can fix it to 1, which leaves 8 unknowns. We estimate them from pairs of matching
+                points \((p', p)\), one from each image.</p>
+            <p>Each correspondence contributes two linear equations, so stacking them gives a system \(Ah = b\), where \(h\) holds the 8 unknown entries of \(H\).
+                Four points are technically enough for an exact solution, but that solution is fragile: a little noise in any one point throws it off. Using more
+                than four points gives an overdetermined system, which we solve with least squares for a much steadier estimate.</p>
+            <p>The correspondences themselves are picked by hand by clicking on matching features (matplotlib's <code>ginput</code> works well for this). It pays to be
+                careful here, since being off by even a couple of pixels can change the homography dramatically.</p>
             <p>Correspondences (red points):</p>
             <div class="grid-gallery cols-2">
                 <img src="./media/out/A/ducks_with_pts.jpg" alt="ducks_with_pts">
@@ -66,6 +82,20 @@ b =
 
         <section class="project-part">
             <h3>A.3: Warp the Images</h3>
+            <p>With \(H\) in hand, we can warp an image into the reference image's frame. We do this with inverse warping: for every pixel in the output,
+                we map back through \(H^{-1}\) to find where it came from in the source. Going in this direction guarantees every output pixel gets a value,
+                so there are no holes. The catch is that the source location usually lands between pixels, so we have to interpolate:</p>
+            <ul>
+                <li><strong>Nearest neighbor:</strong> just take the value of the closest pixel. Fast, but blocky.</li>
+                <li><strong>Bilinear:</strong> blend the four surrounding pixels, weighted by how close each one is. Smoother, at a small cost in speed.</li>
+            </ul>
+            <p>A few practical details matter here. Sending the four image corners through \(H\) tells us how big the output canvas needs to be. Output pixels that
+                map outside the source should be tracked with an alpha mask so they don't show up as black later. And it helps to treat \((0,0)\) as the
+                <em>center</em> of the first pixel, which makes the interpolation math cleaner (for more on why, see Alvy Ray Smith's
+                <a href="https://alvyray.com/Memos/CG/Microsoft/6_pixel.pdf">A Pixel Is Not A Little Square</a>).</p>
+            <p><em>Rectification</em> is a nice way to test the warp using a single image. If a photo contains something we know is rectangular, like a painting,
+                a poster, or a square floor tile, we click its four corners and pair them with the corners of a true rectangle that we define ourselves. The
+                resulting homography straightens the object out as if we were viewing it head-on.</p>
             <div class="grid-gallery cols-3">
                 <div class="image-item"><img src="./media/in/ducks.jpg" alt="ducks"><h4>original</h4></div>
                 <div class="image-item"><img src="./media/out/A/ducks_warped_nn.jpg" alt="ducks_warped_nn"><h4>nearest neighbors</h4></div>
@@ -85,6 +115,12 @@ b =
 
         <section class="project-part">
             <h3>A.4: Blend the Images into a Mosaic</h3>
+            <p>To build a mosaic, we keep one image as the reference and warp the others into its frame, all on a shared canvas large enough to hold everything.
+                Simply pasting one image over another leaves a harsh seam, so instead we blend where they overlap.</p>
+            <p>The simplest blend is feathering: give each image an alpha weight that's highest at its center and fades toward its edges (a distance transform works
+                well for this), then take a weighted average at every pixel. Feathering can still leave faint ghosting or wedge-shaped artifacts, though. A Laplacian
+                pyramid fixes this by blending low frequencies over a wide region and high frequencies over a narrow one, and even two levels is often enough.
+                (One limit worth knowing: a planar projection breaks down past about 180 degrees, so very wide panoramas need a cylindrical or spherical mapping instead.)</p>
             <div class="grid-gallery cols-3">
                 <div class="image-item"><img src="./media/in/rose_left.jpg" alt="rose_left"><h4>left</h4></div>
                 <div class="image-item"><img src="./media/in/rose_right.jpg" alt="rose_right"><h4>right</h4></div>
@@ -98,6 +134,7 @@ b =
                 mosaic together. The first attempt is a simple overlay, followed by a weighted average, which both produce sharp
                 edges. The last one is the product of Laplacian blending (project 2)!</p>
 
+            <p>Here are my other mosaics:</p>
             <div class="grid-gallery cols-4">
                 <div class="image-item"><img src="./media/in/bay_right.jpg" alt="bay_right"><h4>original</h4></div>
                 <div class="image-item"><img src="./media/in/bay_left.jpg" alt="bay_left"><h4>original</h4></div>
@@ -114,21 +151,42 @@ b =
             </div>
         </section>
 
+        <section class="project-part">
+            <h3>A.5: Future Bells &amp; Whistles</h3>
+            <ul>
+                <li><strong>Spherical/cylindrical/polar mapping:</strong> Projecting onto a sphere or cylinder instead of a plane would handle very wide mosaics more gracefully, especially when sampling straight from the original images to preserve resolution.</li>
+                <li><strong>3D rotational model:</strong> When the camera only rotates and the zoom stays fixed, a rotation-only model is more robust than a full homography, needs fewer correspondences, and can even reveal the focal length.</li>
+                <li><strong>360 cylindrical panorama:</strong> Warping every image onto a cylinder reduces stitching to pure translation, which opens the door to full 360-degree panoramas, provided the focal length and lens distortion are known and the shots are perfectly level.</li>
+                <li><strong>Video mosaics:</strong> The same idea extends to video: stitching together synchronized footage from fixed cameras, such as two views of a sports game, to get one wide moving panorama.</li>
+            </ul>
+        </section>
+
         <h2>Part B: Feature Matching for Autostitching</h2>
+        <p>Clicking correspondences by hand gets old fast, so the second half automates it. The pipeline is a simplified version of
+            <a href="https://cal-cs180.github.io/fa25/hw/proj3/Papers/MOPS.pdf">"Multi-Image Matching using Multi-Scale Oriented Patches"</a>
+            by Brown et al.: find corners, describe them, match them across images, and then fit a homography that ignores the bad matches.</p>
 
         <section class="project-part">
             <h3>B.1: Harris Corner Detection</h3>
+            <ol>
+                <li>We find candidate points with the Harris corner detector, which looks for spots where the image changes strongly in every direction. We run it at a single scale and keep whole-pixel positions.</li>
+                <li>Harris tends to return clumps of corners in high-texture areas, so we thin them with Adaptive Non-Maximal Suppression (ANMS). Each corner gets a radius: the distance to the nearest corner that's clearly stronger. Keeping the corners with the largest radii gives a set that's both strong and evenly spread across the image.</li>
+            </ol>
             <div class="grid-gallery cols-2">
                 <div class="image-item"><img src="./media/out/B/rose_left_harris.jpg" alt="rose_left_harris"><h4>Harris corners</h4></div>
                 <div class="image-item"><img src="./media/out/B/rose_left_harris_anms.jpg" alt="rose_left_harris_anms"><h4>after ANMS</h4></div>
             </div>
-            <p>Naive Harris corner detection on the left (I chose min_distance=5 in peak_local_max to thin out the detected corners),
+            <p>Naive Harris corner detection on the left (I chose <code>min_distance=5</code> in <code>peak_local_max</code> to thin out the detected corners),
                 with Adaptive Non-Maximal Suppression on the right. For ANMS, I followed the paper's threshold of 0.9, which worked well.</p>
         </section>
 
         <section class="project-part">
             <h3>B.2: Feature Descriptor Extraction</h3>
-            <p>8 normalized 8x8 extracted features from rose_left:</p>
+            <p>To compare corners across images, we describe each one with a small patch of its surroundings. We take a 40x40 window around the corner and
+                downsample it to 8x8. The blur from downsampling is deliberate: it makes the descriptor tolerant of small misalignments. Each patch is then
+                normalized to zero mean and unit variance, so changes in brightness and contrast between photos don't matter. We skip rotation invariance
+                and keep the patches axis-aligned.</p>
+            <p>8 normalized 8x8 extracted features from <code>rose_left</code>:</p>
             <div class="grid-gallery cols-4">
                 <img class="pixelated" src="./media/out/B/rose_left_feature_descriptor_0.jpg" alt="rose_left_feature_descriptor_0">
                 <img class="pixelated" src="./media/out/B/rose_left_feature_descriptor_1.jpg" alt="rose_left_feature_descriptor_1">
@@ -143,7 +201,10 @@ b =
 
         <section class="project-part">
             <h3>B.3: Feature Matching</h3>
-            <p>The 8 corresponding features from rose_right:</p>
+            <p>For each descriptor in one image, we find its closest descriptors in the other. Rather than trusting a raw distance cutoff, we use Lowe's ratio test:
+                compare the error of the best match to the error of the second best. A real match should be much better than the runner-up, while an ambiguous
+                feature (say, one of many identical leaves) will have several near-ties. Figure 6b of the paper shows where to set the ratio threshold.</p>
+            <p>The 8 corresponding features from <code>rose_right</code>:</p>
             <div class="grid-gallery cols-4">
                 <img class="pixelated" src="./media/out/B/rose_right_feature_descriptor_0.jpg" alt="rose_right_feature_descriptor_0">
                 <img class="pixelated" src="./media/out/B/rose_right_feature_descriptor_1.jpg" alt="rose_right_feature_descriptor_1">
@@ -156,8 +217,8 @@ b =
             </div>
             <p>The feature descriptors don't match perfectly, but it's neat to see their similarity. Based on the figure in the paper, I used a cutoff of 0.6 for the
                 ratio of first nearest neighbor error to second nearest neighbor error.</p>
-            <div class="image-gallery full">
-                <div class="image-item"><img src="./media/out/B/rose_left_rose_right_matches.jpg" alt="rose_left_rose_right_matches"></div>
+            <div class="grid-gallery cols-1">
+                <div class="image-item"><img src="./media/out/B/rose_left_rose_right_matches.jpg" alt="rose_left_rose_right_matches"><h4>50 matched feature descriptors before filtering out outliers</h4></div>
             </div>
             <p>Here's a sample of 50 matched features. We can see some obviously incorrect matches among the correct (flat line) ones,
                 but RANSAC is able to get around this, see below!</p>
@@ -165,6 +226,9 @@ b =
 
         <section class="project-part">
             <h3>B.4: RANSAC for Robust Homography</h3>
+            <p>Even after the ratio test, some matches are wrong, and least squares is easily dragged off course by them. RANSAC handles this: we repeatedly pick
+                4 random matches, compute the exact homography they define, and count how many other matches agree with it to within a small error. After many
+                rounds, we keep the largest set of agreeing matches (the inliers), refit \(H\) to all of them with least squares, and build the mosaic the same way as in Part A.</p>
             <div class="grid-gallery cols-2">
                 <div class="image-item"><img src="./media/out/A/rose_mosaic_blend.jpg" alt="rose_mosaic_blend"><h4>manual</h4></div>
                 <div class="image-item"><img src="./media/out/B/rose_mosaic_auto.jpg" alt="rose_mosaic_auto"><h4>autostitched</h4></div>
@@ -178,6 +242,15 @@ b =
             <p>Overall, 4-point RANSAC was able to match the images quite well! The only obvious visible difference is in the bay mosaic (second row), where the computed homography
                 led to a small, slightly blurry wedge above the sun. Other than that, you can see the differences in the black shapes on the borders, although the blended images
                 still look (more or less) seamless.</p>
+        </section>
+
+        <section class="project-part">
+            <h3>B.5: Future Bells &amp; Whistles</h3>
+            <ul>
+                <li><strong>Multiscale processing:</strong> Detecting and describing corners across an image pyramid would make matching robust to changes in zoom.</li>
+                <li><strong>Rotation invariance:</strong> Aligning each patch to its dominant gradient direction would let descriptors match even when the camera tilts.</li>
+                <li><strong>Panorama recognition:</strong> Given a pile of unordered photos, the matcher could figure out which ones overlap and assemble every panorama automatically.</li>
+            </ul>
         </section>
     </div>
 </body>

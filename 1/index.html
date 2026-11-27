@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js" id="MathJax-script" async></script>
 </head>
 <body>
     <div class="container">
@@ -15,31 +16,58 @@
 
         <h1>Project 1: Colorizing the Prokudin-Gorskii Photo Collection</h1>
 
-        <p><em>Some of these photos are fails! The single-scale aligned photos (JPGs only) are
-            <a href="#single">here</a>. The complete set of multi-scale pyramid aligned photos are at the
+        <p><em>Some of these images are failed attempts! The single-scale aligned photos (JPGs only) are
+            <a href="#single">here</a>. The complete set of multi-scale pyramid aligned photos is at the
             <a href="#multi">bottom</a>.</em></p>
 
         <section class="project-part">
-            <h3>Single-scale alignment</h3>
-            <p>My first step was to get the skeleton code running and promptly take a 24
-                hour break. The cathedral on the left is the very first version and has no alignment. I
-                then implemented window search based on the project spec: align(base, other) returns the
-                best offset in the range [-15, 15] from shifting 'other' over 'base'. Since my implementation
-                only compares the overlapping area, I defined my metric as the squared L2 norm (aka
-                Euclidean distance) divided by the number of overlapping pixels. Based on the raw image
-                dimensions, I went with cropping 50 pixels off each edge (to ensure the image contents, not
-                the borders, were being matched). After implementing all this, I did a test run and realized
-                that I completely forgot to track improvements, so I always ended up shifting by [15, 15].
-                That's where the cathedral on the right comes from :D</p>
-            <div class="image-gallery">
+            <h3>Background</h3>
+            <p>In 1907, decades before color film was practical, <a href="http://en.wikipedia.org/wiki/Prokudin-Gorskii">Sergei Mikhailovich Prokudin-Gorskii</a>
+                (1863-1944) was already convinced that color photography was the future. With the Tsar's permission,
+                he traveled across the Russian Empire photographing nearly everything — people, churches, landscapes,
+                railroads, bridges — and even made the only color portrait of <a href="http://en.wikipedia.org/wiki/Leo_Tolstoy">Leo Tolstoy</a>.
+                His trick was to expose each scene three times onto a glass plate, through red, green, and blue filters.
+                Color prints weren't possible yet, so he dreamed of projecting the images in classrooms across Russia.
+                That never happened: he left the country in 1918, after the revolution, and never came back. His glass
+                plates survived, though. The Library of Congress bought them in 1948 and has since digitized the whole
+                collection for anyone to explore.</p>
+
+            <h3>Overview</h3>
+            <p>Our goal is to turn these scanned plates into color images automatically, with as few visual
+                artifacts as possible. Each plate holds three exposures stacked vertically, in blue, green, red order
+                from top to bottom (BGR, not RGB). We split the plate into its three channels, align the red and green
+                channels to the blue one, and stack them into a single RGB image. The Library of Congress has a nice
+                <a href="http://www.loc.gov/exhibits/empire/making.html">write-up</a> of how they built their own color composites.</p>
+            <p>We assume a plain \(x,y\) translation is enough to line the channels up. The catch is size: the
+                full-resolution scans (the .tif files) are huge, so the alignment has to be efficient.</p>
+        </section>
+
+        <section class="project-part">
+            <h3>Single-Scale Alignment</h3>
+            <p>The simplest approach is brute force: try every displacement in a small window (say \([-15,15]\)
+                pixels), score each one with an image-matching metric, and keep the best. One natural metric is the
+                L2 norm, or Euclidean distance, \(\sqrt{\sum{(\text{image1}-\text{image2})^2}}\), summed over all
+                pixels (lower is better). Another is normalized cross-correlation (NCC): normalize each image to unit
+                length, \(\frac{\text{image1}}{||\text{image1}||}\) and \(\frac{\text{image2}}{||\text{image2}||}\),
+                and take their dot product (higher is better).</p>
+
+            <p>For the naive implementation, I started with the smaller files provided, using cathedral.jpg for testing.
+                The cathedral on the left has no alignment. I then implemented window search: <code>align(base, other)</code>
+                returns the best offset in the range \([-15, 15]\) from shifting <code>other</code> over <code>base</code>.
+                Since my implementation only compares the overlapping area, I defined my metric as the squared L2 norm
+                divided by the number of overlapping pixels. Based on the raw image dimensions, I decided to crop 50 pixels
+                off each edge (to ensure the image contents, not the borders, were being matched). After implementing all
+                this, I did a test run and realized that I completely forgot to track the best offset, so I always ended up
+                shifting by \((-15, 15)\). That's where the cathedral on the right comes from :P</p>
+            <div class="grid-gallery cols-2 narrow">
                 <div class="image-item"><img src="./media/cathedral1.jpg" alt="cathedral, no alignment"><h4>no alignment</h4></div>
-                <div class="image-item"><img src="./media/cathedral2.jpg" alt="cathedral, buggy alignment"><h4>always shifting by [15, 15]</h4></div>
+                <div class="image-item"><img src="./media/cathedral2.jpg" alt="cathedral, buggy alignment"><h4>forgot to track the best offset</h4></div>
             </div>
 
             <div id="single">
-                <p>After fixing this small issue, single-scale alignment was yielding good results on the
+                <p>After fixing this issue, single-scale alignment was yielding good results on the
                     JPGs (shown below), but not the TIFs.</p>
-                <div class="image-gallery">
+                <div class="grid-gallery cols-3">
                     <div class="image-item"><img src="./media/cathedral.jpg" alt="cathedral"><h4>cathedral</h4></div>
                     <div class="image-item"><img src="./media/monastery.jpg" alt="monastery"><h4>monastery</h4></div>
                     <div class="image-item"><img src="./media/tobolsk.jpg" alt="tobolsk"><h4>tobolsk</h4></div>
@@ -48,31 +76,41 @@
         </section>
 
         <section class="project-part">
-            <h3>Multi-scale pyramid alignment</h3>
-            <p>My first attempt at image pyramid was faulty: being a genius, I took the shifts
+            <h3>Multi-Scale Pyramid Alignment</h3>
+            <p>Brute force falls apart on the high-resolution scans, where the channels can be off by well over
+                a hundred pixels and the search space grows quadratically with the window. An image pyramid gets
+                around this by representing the image at several scales, each usually half the size of the one
+                below. We find the shift at the coarsest (smallest) level, where searching is cheap, then refine
+                that estimate on the way back down to full resolution. This only works if each level is a faithful
+                downsampled version of the original, so the downsampling has to be done carefully.</p>
+
+            <p>My first attempt at image pyramid was faulty; being a genius, I took the shifts
                 from the smallest version of the image, and directly applied them to the original image.
-                As you can see in the church on the left, it didn't help... So I turned 'align' into a
+                As you can see in the church on the left, that didn't help... So I turned <code>align</code> into a
                 recursive function that downsamples the image by half until it's at most 500 pixels
-                in height. At that size, it window searches over [-15, 15]. As it returns up the call
-                stack, the offset gets adjusted: 1) it needs to be doubled as the dimensions are doubled, and
-                2) we search a small window [-1, 1] around it to make use of the higher resolution. The
-                church on the right is the result of this fix.</p>
-            <div class="image-gallery">
+                in height. At that size, it window searches over \([-15, 15]\). As it returns up the call
+                stack, the offset is adjusted as follows:</p>
+            <ol>
+                <li>it needs to be doubled as the dimensions are doubled,</li>
+                <li>and we search a small window \([-1, 1]\) around it to make use of the higher resolution.</li>
+            </ol>
+            <p>The church on the right is the result of this fix.</p>
+            <div class="grid-gallery cols-2 narrow">
                 <div class="image-item"><img src="./media/church1.jpg" alt="church, faulty pyramid"><h4>before</h4></div>
                 <div class="image-item"><img src="./media/church.jpg" alt="church"><h4>after</h4></div>
             </div>
 
             <p>Doing adjustments at each scale of the image worked for most images, but some were still
-                blurry, and I had to troubleshoot them individually. I expanded the search window to [-30, 30]
+                blurry, so I had to troubleshoot them individually. I expanded the search window to \([-30, 30]\)
                 to fix melons, for example.</p>
-            <div class="image-gallery">
+            <div class="grid-gallery cols-2 narrow">
                 <div class="image-item"><img src="./media/melons1.jpg" alt="melons, before"><h4>before</h4></div>
                 <div class="image-item"><img src="./media/melons.jpg" alt="melons"><h4>after</h4></div>
             </div>
 
             <p>I also noticed that I wasn't cropping the edges of the TIF images enough.
-                Increasing the border size from 50 (JPG) to 300 (TIF) worked.</p>
-            <div class="image-gallery">
+                Increasing the border size from 50 (JPG) to 300 (TIF) worked, as seen in lastochikino.</p>
+            <div class="grid-gallery cols-2 narrow">
                 <div class="image-item"><img src="./media/lastochikino1.jpg" alt="lastochikino, before"><h4>before</h4></div>
                 <div class="image-item"><img src="./media/lastochikino.jpg" alt="lastochikino"><h4>after</h4></div>
             </div>
@@ -80,7 +118,7 @@
             <p>However, emir got blurrier the more I cropped, so emir is the only TIF image that
                 I still crop by 50. Due to certain disparities in the different color channels, emir
                 still isn't aligned perfectly...</p>
-            <div class="image-gallery">
+            <div class="grid-gallery cols-2 narrow">
                 <div class="image-item"><img src="./media/emir1.jpg" alt="emir, before"><h4>before</h4></div>
                 <div class="image-item"><img src="./media/emir.jpg" alt="emir"><h4>after</h4></div>
             </div>
@@ -88,7 +126,7 @@
 
         <section class="project-part" id="multi">
             <h3>Results</h3>
-            <p>And now the multi-scale pyramid aligned results :P</p>
+            <p>And now the multi-scale pyramid-aligned results with the \((x,y)\) displacement vectors used to align the parts :D</p>
             <div class="grid-gallery cols-4">
                 <div class="image-item"><img src="./media/cathedral.jpg" alt="cathedral"><h4>cathedral<br>red: (12, 3) | green: (5, 2)</h4></div>
                 <div class="image-item"><img src="./media/church.jpg" alt="church"><h4>church<br>red: (59, -4) | green: (25, 4)</h4></div>
@@ -111,6 +149,33 @@
                 <div class="image-item"><img src="./media/milan_cathedral.jpg" alt="milan cathedral"><h4>milan cathedral<br>red: (126, 24) | green: (57, 12)</h4></div>
                 <div class="image-item"><img src="./media/mill.jpg" alt="mill"><h4>mill<br>red: (133, 34) | green: (70, 26)</h4></div>
             </div>
+        </section>
+
+        <section class="project-part">
+            <h3>Future Bells &amp; Whistles</h3>
+            <p>The automatic results look surprisingly real, but they're still a long way from the hand-restored
+                versions on the LoC website and from professional restorations, each of which takes days of Photoshop
+                work: adjusting levels, removing blemishes, boosting contrast. Could some of that happen without a
+                human in the loop?</p>
+
+            <p>Emir of Bukhara shows where the current approach struggles: its channels genuinely differ in
+                brightness, so matching raw pixel values only gets us so far. A smarter metric, different features,
+                or a better alignment strategy could all help. A few ideas:</p>
+            <ul>
+                <li><strong>Automatic cropping.</strong> Detecting the white, black, or colored borders (or the edge where border meets image) directly, instead of trimming a fixed margin off each side.</li>
+                <li><strong>Automatic contrasting.</strong> Rescaling intensities so the darkest pixel maps to 0 and the brightest to 1 is a safe start; bolder or non-linear mappings could make the images look even better.</li>
+                <li><strong>Automatic white balance.</strong> This splits into two sub-problems:
+                    <ol>
+                        <li>figuring out the color of the light source,</li>
+                        <li>and shifting the colors to simulate neutral lighting.</li>
+                    </ol>
+                    The second step is straightforward (see <a href="http://en.wikipedia.org/wiki/Color_balance">Color Balance</a> on Wikipedia and section 2.3.2 of the <a href="https://szeliski.org/Book/">Szeliski book</a>). The first is hard in general, though simple heuristics, like treating the average color as gray or the brightest color as white, are a reasonable place to start.</li>
+                <li><strong>Better color mapping.</strong> Prokudin-Gorskii's filters probably don't line up exactly with modern RGB channels. A better mapping could produce more realistic colors and lessen the need for white balancing.</li>
+                <li><strong>Better features.</strong> Aligning on gradients or edges rather than raw intensities, which should be more robust when channels differ in brightness.</li>
+                <li><strong>Better transformations.</strong> Searching over small rotations and scale changes as well as translations. The extra dimensions slow things down, but the coarse-to-fine pyramid keeps the cost manageable.</li>
+                <li><strong>Aligning and processing data from other sources.</strong> Fields like astronomy still capture images one channel at a time, often outside the visible spectrum, and combine them into false-color images. This <a href="http://www.wikihow.com/Process-Your-Own-Colour-Images-from-Hubble-Data">tutorial</a> walks through processing Hubble data, and <a href="http://www.flickr.com/photos/gsfc/7931831962/in/set-72157631408160534">this image</a> of a coronal mass ejection was built from <a href="http://www.nasa.gov/mission_pages/sunearth/news/News090412-filament.html">ultraviolet images</a> taken by the Solar Dynamics Observatory.</li>
+                <li><strong>Custom approaches.</strong> The borders end up with odd colors because the channels don't overlap perfectly. Since the channels tend to agree inside the image but disagree at the edges, that disagreement could be used to decide where to crop.</li>
+            </ul>
         </section>
     </div>
 </body>

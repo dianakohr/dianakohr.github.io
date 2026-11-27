@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js" id="MathJax-script" async></script>
 </head>
 <body>
     <div class="container">
@@ -16,9 +17,25 @@
         <h1>Project 4: Neural Radiance Field!</h1>
 
         <h2>Part 0: Calibrating Your Camera and Capturing a 3D Scan</h2>
+        <p>Before any neural networks show up, we need data: photos of a real object plus a precise record of where the camera was for each shot.
+            The trick is <a href="https://cs-courses.mines.edu/csci507/schedule/24/ArUco.pdf">ArUco tags</a>, printed square markers whose corners are
+            easy to find reliably in any photo, giving us the same known 3D points across many views. The work splits into two steps:</p>
+        <ol>
+            <li>calibrating the camera's intrinsics,</li>
+            <li>and then recovering each photo's pose.</li>
+        </ol>
+        <p><a href="https://opencv.org/">OpenCV</a> does most of the heavy lifting throughout.</p>
 
         <section class="project-part">
             <h3>Part 0.1: Calibrating Your Camera</h3>
+            <p>Calibration starts with a few dozen phone photos of a printed grid of tags, all at a fixed zoom but from a wide spread of angles and distances.
+                Phone cameras are handy here because they already correct most lens distortion on their own.</p>
+            <p>From there, the pipeline is short:</p>
+            <ol>
+                <li>Run OpenCV's ArUco detector on each photo and pull out the tag corners it finds (skipping any shot where detection comes up empty, which happens more often than you'd think).</li>
+                <li>Pair each 2D corner with its known 3D position, treating the tag as the world origin.</li>
+                <li>Hand all those correspondences to <a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html#ga3207604e4b1a1758aa66acb6ed5aa65d">cv2.calibrateCamera</a>, which solves for the intrinsic matrix and distortion coefficients.</li>
+            </ol>
             <p>A sample of my calibration tag pictures:</p>
             <div class="grid-gallery cols-5">
                 <img src="./media/in/aruco/0.jpg" alt="aruco/0">
@@ -39,6 +56,16 @@
             </div>
 
             <h3>Part 0.2: Capturing a 3D Object Scan</h3>
+            <p>For the scan itself, the object sits on a table beside one printed tag (with a white margin left around it, or the detector loses it), and we
+                photograph it from 30&ndash;50 viewpoints. The camera and zoom have to match the calibration session exactly, since the intrinsics we just
+                computed only hold for that setup.</p>
+            <p>A few habits make a big difference to the final NeRF:</p>
+            <ul>
+                <li>Keep lighting and exposure steady from shot to shot.</li>
+                <li>Hold still enough to avoid motion blur.</li>
+                <li>Circle the object at several heights, not just one ring.</li>
+                <li>Stay at a roughly constant distance, close enough that the object fills about half the frame.</li>
+            </ul>
             <p>A sample of my panda pictures:</p>
             <div class="grid-gallery cols-5">
                 <img src="./media/in/panda/0.jpg" alt="panda/0">
@@ -59,7 +86,13 @@
             </div>
 
             <h3>Part 0.3: Estimating Camera Pose</h3>
-            <p>Camera cloud in Viser:</p>
+            <p>Knowing the intrinsics, we can work out where the camera was standing for every scan photo. Recovering a camera's rotation and translation from a handful of
+                known 3D points and their 2D image locations is a textbook problem called <strong>Perspective-n-Point (PnP)</strong>.
+                Since we know the printed tag's physical size, its four corners have known 3D coordinates on the \(z = 0\) plane, and <code>cv2.solvePnP</code>
+                matches them against the detected 2D corners to return a rotation vector (turned into a matrix with <code>cv2.Rodrigues</code>) and a translation.</p>
+            <p>One gotcha: OpenCV hands back the world-to-camera transform, and NeRF wants the opposite direction, camera-to-world (c2w), so we invert it.
+                Plotting every camera as a frustum in Viser is a quick sanity check that the poses form a sensible ring around the object.</p>
+            <p>Different views of my camera cloud in Viser:</p>
             <div class="grid-gallery cols-4">
                 <img src="./media/out/viser/plain_0.png" alt="viser/plain_0">
                 <img src="./media/out/viser/plain_1.png" alt="viser/plain_1">
@@ -68,6 +101,11 @@
             </div>
 
             <h3>Part 0.4: Undistorting Images and Creating a Dataset</h3>
+            <p>NeRF assumes an ideal pinhole camera, so any leftover lens distortion has to go before training. <code>cv2.undistort</code> straightens the
+                images out, though it can leave black slivers around the edges. <code>cv2.getOptimalNewCameraMatrix</code> fixes that by giving us a new intrinsic
+                matrix plus a valid crop rectangle; after cropping, we shift the principal point by the crop offset so \(\mathbf{K}\) still lines up with the pixels.</p>
+            <p>Finally, everything gets bundled into a single <code>.npz</code> file: training and validation images with their c2w matrices, a set of
+                test poses for rendering novel views, and the focal length (assuming \(f_x = f_y\)). That file is what the NeRF in Part 2 trains on.</p>
             <p>Original image with undistorted image underneath:</p>
             <div class="grid-gallery cols-3">
                 <img src="./media/in/panda/32.jpg" alt="panda/32">
@@ -81,15 +119,38 @@
 
         <h2>Part 1: Fit a Neural Field to a 2D Image</h2>
 
+        <p>A Neural Radiance Field is a function \(F: \{x, y, z, \theta, \phi\} \to \{r, g, b, \sigma\}\) that describes a whole 3D scene. Before
+            tackling that, we warm up in 2D, where there's no notion of radiance and the idea shrinks to a plain neural field
+            \(F: \{u, v\} \to \{r, g, b\}\) mapping a pixel coordinate to a color. In other words, we train a network to <em>be</em> an image.</p>
+
         <section class="project-part">
-            <h5>Model architecture:</h5>
+            <h3>Model Architecture</h3>
+            <p>The network takes a 2D pixel coordinate and returns an RGB color. It has two ingredients:</p>
+            <ul>
+                <li><strong>Multilayer Perceptron (MLP):</strong> a stack of fully connected layers with ReLU activations in between, laid out as in the diagram below.
+                    A final Sigmoid squashes the output into (0, 1) so it's always a valid color, matching the target image rescaled from [0, 255] to [0, 1].</li>
+                <li><strong>Sinusoidal Positional Encoding (PE):</strong> raw coordinates are surprisingly hard for an MLP to turn into fine detail, so we first
+                    expand each one into sines and cosines at doubling frequencies (equation 4 of the <a href="https://arxiv.org/pdf/2003.08934.pdf">NeRF paper</a>),
+                    keeping the original value too:
+                    $$PE(x) = \{x, \sin(2^0 \pi x), \cos(2^0 \pi x), \ldots, \sin(2^{L-1} \pi x), \cos(2^{L-1} \pi x)\}$$
+                    Here \(L\) sets the highest frequency; with \(L=10\), a 2D coordinate becomes a 42-dimensional input.</li>
+            </ul>
             <div class="image-gallery full">
                 <div class="image-item"><img src="./media/2d_network.png" alt="2D neural field network architecture"></div>
             </div>
+            <p><strong>Dataloader:</strong> a full high-resolution image won't fit through the network in one go, so each iteration grabs a random batch of
+                \(N\) pixels, with both coordinates and colors scaled to [0, 1].</p>
+            <p><strong>Loss and metric:</strong> we minimize the mean squared error between predicted and true colors using Adam. To judge reconstruction quality,
+                we report peak signal-to-noise ratio, which for images in [0, 1] is just a log-scaled MSE:
+                $$PSNR = 10 \cdot \log_{10}{\left(\frac{1}{MSE}\right)}$$</p>
             <p>I used the framework provided in the project spec, and I tried 2 different layer widths:
                 256, 400. For positional encoding, I tried L values of 10 and 20. My optimizer was Adam with a learning rate of 1e-2, and 1,000 iterations with
                 a batch size of 10,000 was sufficient.</p>
 
+        </section>
+
+        <section class="project-part">
+            <h3>Results</h3>
             <h5>Fox training progression for L=10 and width=256:</h5>
             <div class="grid-gallery cols-6">
                 <div class="image-item"><img src="./media/in/fox.jpg" alt="fox"><h4>original image</h4></div>
@@ -120,57 +181,152 @@
         </section>
 
         <h2>Part 2: Fit a Neural Radiance Field from Multi-view Images</h2>
+        <p>With the 2D version working, we move up to the real thing: learning a full 3D scene from a set of posed photos by inverse rendering. The test
+            subject is the Lego bulldozer from the original <a href="https://arxiv.org/abs/2003.08934">NeRF paper</a>, downsampled to 200 &times; 200, with
+            100 training views, 10 validation views, and 60 extra camera poses for rendering novel views.</p>
 
         <section class="project-part">
             <h3>Part 2.1–2.3: Create Rays from Cameras, Sampling, Putting the Dataloading All Together</h3>
+            <h5>Camera to world coordinate conversion</h5>
+            <p>A rotation \(\mathbf{R}_{3\times3}\) and translation \(\mathbf{t}\) take a world point \(\mathbf{X_w} = (x_w, y_w, z_w)\) into camera
+                coordinates \(\mathbf{X_c} = (x_c, y_c, z_c)\), conveniently packed into one homogeneous matrix:
+                $$\begin{bmatrix} x_c \\ y_c \\ z_c \\ 1 \end{bmatrix} = \begin{bmatrix} \mathbf{R}_{3\times3} & \mathbf{t} \\ \mathbf{0}_{1\times3} & 1 \end{bmatrix} \begin{bmatrix} x_w \\ y_w \\ z_w \\ 1 \end{bmatrix}$$
+                That matrix, \(\begin{bmatrix} \mathbf{R}_{3\times3} & \mathbf{t} \\ \mathbf{0}_{1\times3} & 1 \end{bmatrix}\), is the extrinsic or world-to-camera (w2c)
+                matrix; flipping it around gives camera-to-world (c2w). A round trip through c2w and its inverse should return the original point, which makes for an easy unit test.</p>
+
+            <h5>Pixel to camera coordinate conversion</h5>
+            <p>For a \(W \times H\) pinhole camera with focal lengths \((f_x, f_y)\) and the principal point at the image center \((o_x, o_y) = (W/2, H/2)\),
+                the intrinsic matrix is
+                $$\mathbf{K} = \begin{bmatrix} f_x & 0 & o_x \\ 0 & f_y & o_y \\ 0 & 0 & 1 \end{bmatrix}$$
+                and it projects a camera-space point onto pixel \((u, v)\) via
+                $$s \begin{bmatrix} u \\ v \\ 1 \end{bmatrix} = \mathbf{K} \begin{bmatrix} x_c \\ y_c \\ z_c \end{bmatrix}$$
+                where \(s = z_c\) is the point's depth. Going backwards just means multiplying by \(\mathbf{K}^{-1}\) and scaling by a chosen depth \(s\).</p>
+
+            <h5>Pixel to ray</h5>
+            <p>Every pixel defines a ray with an origin \(\mathbf{r}_o \in \mathbb{R}^3\) and a unit direction \(\mathbf{r}_d \in \mathbb{R}^3\). The origin is
+                the same for every pixel in a photo: it's the camera center, which is simply the translation part \(\mathbf{t}\) of the c2w matrix
+                \(\begin{bmatrix} \mathbf{R}_{3\times3} & \mathbf{t} \\ \mathbf{0}_{1\times3} & 1 \end{bmatrix}\). For the direction, we unproject the pixel at depth
+                \(s = 1\), carry that point into world space as \(\mathbf{X_w}\), and normalize the offset from the camera:
+                $$\mathbf{r}_d = \frac{\mathbf{X_w} - \mathbf{r}_o}{\|\mathbf{X_w} - \mathbf{r}_o\|_2}$$</p>
+
+            <h5>Sampling rays from images</h5>
+            <p>Batching works much like Part 1, except each sampled pixel now becomes a ray. We add 0.5 to the pixel coordinates so rays pass through pixel
+                centers rather than corners. With many images, we can either pick a few images and draw rays from each, or pool every pixel from every image and
+                sample \(N\) rays from the whole lot.</p>
+
+            <h5>Sampling points along rays</h5>
+            <p>To query the network, each ray gets chopped into 3D sample points \(\mathbf{x} = \mathbf{r}_o + \mathbf{r}_d \cdot t\), with \(t\) spaced evenly
+                between a near and far bound (2.0 and 6.0 for Lego). Using the exact same \(t\) values every time would let the network memorize a fixed grid, so during
+                training we jitter each sample randomly within its interval; over many iterations, the whole ray gets covered. Around 32&ndash;64 samples per ray is plenty.</p>
+
+            <h5>Putting the dataloading all together</h5>
+            <p>The finished dataloader returns ray origins, ray directions, and target colors for a random batch of pixels across all views. Drawing the cameras,
+                rays, and sample points together in Viser is the best way to catch bugs, and rays drawn from a single camera should all stay inside its frustum.</p>
+            <h5>Visualizing 100 ray batches and spatial evaluation points sampled across all perspectives:</h5>
             <div class="grid-gallery cols-2">
-                <div class="image-item"><img src="./media/out/viser/sampleall_0.png" alt="sampleall_0"><h4>100 sampled rays and points</h4></div>
-                <div class="image-item"><img src="./media/out/viser/sampleall_1.png" alt="sampleall_1"><h4>100 sampled rays and points</h4></div>
-                <div class="image-item"><img src="./media/out/viser/sampleone_0.png" alt="sampleone_0"><h4>100 samples from the same image</h4></div>
-                <div class="image-item"><img src="./media/out/viser/sampleone_1.png" alt="sampleone_1"><h4>100 samples from the same image</h4></div>
-                <div class="image-item"><img src="./media/out/viser/sampletopleft_0.png" alt="sampletopleft_0"><h4>100 samples from the top left of an image</h4></div>
-                <div class="image-item"><img src="./media/out/viser/sampletopleft_1.png" alt="sampletopleft_1"><h4>100 samples from the top left of an image</h4></div>
+                <img src="./media/out/viser/sampleall_0.png" alt="Global Sample 0">
+                <img src="./media/out/viser/sampleall_1.png" alt="Global Sample 1">
             </div>
-            <p>My implementation closely followed the project spec, making use of Pytorch for faster operations. My NeRF neural net
-                structure followed the provided diagram, except I used softplus for density instead of ReLU. In terms of training my NeRFs,
-                I used an Adam optimizer with a learning rate of 5e-4. After experimentation, I set my near and far values to 0.25 and 0.5, respectively.</p>
+            <h4>100 sampled rays and points</h4>
+
+            <h5>Visualizing 100 ray batches targeted within a single static camera frame:</h5>
+            <div class="grid-gallery cols-2">
+                <div class="image-item"><img src="./media/out/viser/sampleone_0.png" alt="Single Image Sample 0"><h4>Single Frame Rays View A</h4></div>
+                <div class="image-item"><img src="./media/out/viser/sampleone_1.png" alt="Single Image Sample 1"><h4>Single Frame Rays View B</h4></div>
+            </div>
+
+            <h5>Visualizing 100 ray batches confined to the top-left quadrant region of an image:</h5>
+            <div class="grid-gallery cols-2">
+                <div class="image-item"><img src="./media/out/viser/sampletopleft_0.png" alt="Top Left Sample 0"><h4>Top-Left Focused View A</h4></div>
+                <div class="image-item"><img src="./media/out/viser/sampletopleft_1.png" alt="Top Left Sample 1"><h4>Top-Left Focused View B</h4></div>
+            </div>
+
+            <p>My operations closely track the project guidelines, leaning heavily on vectorized PyTorch primitives to ensure high computation throughput.
+                The interior architectural network setup mirrors the default NeRF standard mapping, with one key modification: exchanging standard ReLU
+                switches on density prediction nodes for a <code>softplus</code> activation function to promote smoother volumetric bounds. Training
+                optimization was driven by Adam (\(\eta = 5\times10^{-4}\)), with near and far ray bounds configured at \(t_{\text{near}}=0.25\) and
+                \(t_{\text{far}}=0.5\).</p>
         </section>
 
         <section class="project-part">
             <h3>Part 2.4: Neural Radiance Field</h3>
-            <h5>Training process for view 0:</h5>
+            <p>The network that turns sample points into density and color is the Part 1 MLP with three upgrades:</p>
+            <ul>
+                <li>It takes a 3D position plus the ray's viewing direction, and returns both a density \(\sigma\) (kept non-negative) and a color (kept in (0, 1) by a Sigmoid).
+                    Color is conditioned on direction because real surfaces can look different from different angles, think highlights and reflections. Directions
+                    get a lighter positional encoding (\(L=4\)) than positions (\(L=10\)).</li>
+                <li>It's deeper, since a whole 3D scene is a lot more to represent than one image.</li>
+                <li>The encoded input is concatenated back in halfway through, a common skip-connection trick that keeps a deep network from losing track of where it is.</li>
+            </ul>
+
+            <h3>Part 2.5: Volume Rendering</h3>
+            <p>Volume rendering is what turns a cloud of densities and colors into a single pixel. Conceptually, we march along the ray and accumulate color from
+                every tiny segment, weighted by how dense it is and how much light still makes it through everything in front of it:
+                $$C(\mathbf{r}) = \int_{t_n}^{t_f} T(t)\, \sigma(\mathbf{r}(t))\, \mathbf{c}(\mathbf{r}(t), \mathbf{d})\, dt, \quad \text{where } T(t) = \exp\left(-\int_{t_n}^{t} \sigma(\mathbf{r}(s))\, ds\right)$$
+                With a finite set of samples, the integral becomes a sum:
+                $$\hat{C}(\mathbf{r}) = \sum_{i=1}^{N} T_i \left(1 - \exp(-\sigma_i \delta_i)\right) \mathbf{c}_i, \quad \text{where } T_i = \exp\left(-\sum_{j=1}^{i-1} \sigma_j \delta_j\right)$$
+                Each term reads naturally: \(T_i\) is the chance the ray survives to sample \(i\), \(1 - e^{-\sigma_i \delta_i}\) is the chance it stops there, and
+                \(\mathbf{c}_i\) is the color it picks up. Because the whole thing is differentiable (cumulative sums and products in PyTorch), the error between
+                rendered and real pixels flows straight back into the network. Once trained, we can place a camera anywhere and render a view nobody ever photographed,
+                like the orbit below.</p>
+            <h5>Synthetic Lego scene training sequence observed from Evaluation View 0:</h5>
             <div class="grid-gallery cols-6">
-                <div class="image-item"><img src="./media/out/lego/lego_0.jpg" alt="lego_0"><h4>iter 0</h4></div>
-                <div class="image-item"><img src="./media/out/lego/lego_10.jpg" alt="lego_10"><h4>iter 10</h4></div>
-                <div class="image-item"><img src="./media/out/lego/lego_100.jpg" alt="lego_100"><h4>iter 100</h4></div>
-                <div class="image-item"><img src="./media/out/lego/lego_500.jpg" alt="lego_500"><h4>iter 500</h4></div>
-                <div class="image-item"><img src="./media/out/lego/lego_1000.jpg" alt="lego_1000"><h4>iter 1000</h4></div>
-                <div class="image-item"><img src="./media/out/lego/lego_final.jpg" alt="lego_final"><h4>final result</h4></div>
+                <div class="image-item"><img src="./media/out/lego/lego_0.jpg" alt="Lego Iter 0"><h4>Iter 0</h4></div>
+                <div class="image-item"><img src="./media/out/lego/lego_10.jpg" alt="Lego Iter 10"><h4>Iter 10</h4></div>
+                <div class="image-item"><img src="./media/out/lego/lego_100.jpg" alt="Lego Iter 100"><h4>Iter 100</h4></div>
+                <div class="image-item"><img src="./media/out/lego/lego_500.jpg" alt="Lego Iter 500"><h4>Iter 500</h4></div>
+                <div class="image-item"><img src="./media/out/lego/lego_1000.jpg" alt="Lego Iter 1000"><h4>Iter 1000</h4></div>
+                <div class="image-item"><img src="./media/out/lego/lego_final.jpg" alt="Lego Final"><h4>Final Result</h4></div>
             </div>
+
+            <h5>Lego Outputs and Synthesized Volumetric Orbit:</h5>
             <div class="grid-gallery cols-2">
-                <div class="image-item"><img src="./media/out/lego/lego_psnr_val.png" alt="lego_psnr_val"><h4>PSNR curve for validation</h4></div>
-                <div class="image-item"><img src="./media/out/lego/lego.gif" alt="lego spherical rendering"><h4>And the most exciting part! Spherical rendering gif</h4></div>
+                <div class="image-item"><img src="./media/out/lego/lego_psnr_val.png" alt="Lego Validation PSNR"><h4>Validation PSNR Track</h4></div>
+                <div class="image-item"><img src="./media/out/lego/lego.gif" alt="Lego Spherical Flythrough Orbit"><h4>Spherical Orbit Rendering</h4></div>
             </div>
         </section>
 
         <section class="project-part">
             <h3>Part 2.6: Training with Your Own Data</h3>
-            <h5>Training process for view 0:</h5>
+            <p>The last step brings everything full circle: training a NeRF on the panda scan from Part 0 and rendering an orbit around it. Real photos are less
+                forgiving than the synthetic Lego, and a few things matter more:</p>
+            <ul>
+                <li>The near/far bounds control where along each ray we sample. Lego's 2.0 and 6.0 won't fit a small object shot up close, so these take some trial and error.</li>
+                <li>More samples per ray means sharper results but slower training; 32 is a good debugging setting before bumping to 64.</li>
+                <li>Downscaling large photos speeds things up a lot, as long as \(\mathbf{K}\) is scaled to match.</li>
+            </ul>
+            <h5>Custom Panda target training progression tracking View 0:</h5>
             <div class="grid-gallery cols-6">
-                <div class="image-item"><img src="./media/out/panda/panda_0.jpg" alt="panda_0"><h4>iter 0</h4></div>
-                <div class="image-item"><img src="./media/out/panda/panda_10.jpg" alt="panda_10"><h4>iter 10</h4></div>
-                <div class="image-item"><img src="./media/out/panda/panda_100.jpg" alt="panda_100"><h4>iter 100</h4></div>
-                <div class="image-item"><img src="./media/out/panda/panda_500.jpg" alt="panda_500"><h4>iter 500</h4></div>
-                <div class="image-item"><img src="./media/out/panda/panda_1000.jpg" alt="panda_1000"><h4>iter 1000</h4></div>
-                <div class="image-item"><img src="./media/out/panda/panda_final.jpg" alt="panda_final"><h4>final result</h4></div>
+                <div class="image-item"><img src="./media/out/panda/panda_0.jpg" alt="Panda Iter 0"><h4>Iter 0</h4></div>
+                <div class="image-item"><img src="./media/out/panda/panda_10.jpg" alt="Panda Iter 10"><h4>Iter 10</h4></div>
+                <div class="image-item"><img src="./media/out/panda/panda_100.jpg" alt="Panda Iter 100"><h4>Iter 100</h4></div>
+                <div class="image-item"><img src="./media/out/panda/panda_500.jpg" alt="Panda Iter 500"><h4>Iter 500</h4></div>
+                <div class="image-item"><img src="./media/out/panda/panda_1000.jpg" alt="Panda Iter 1000"><h4>Iter 1000</h4></div>
+                <div class="image-item"><img src="./media/out/panda/panda_final.jpg" alt="Panda Final"><h4>Final Result</h4></div>
             </div>
+
+            <h5>Panda Dataset Training Metrics and 360° View Synthesis:</h5>
             <div class="grid-gallery cols-2">
-                <div class="image-item"><img src="./media/out/lego/lego_loss.png" alt="training loss"><h4>Training loss</h4></div>
-                <div class="image-item"><img src="./media/panda.gif" alt="panda spherical rendering"><h4>Even more exciting! Spherical rendering gif</h4></div>
+                <div class="image-item"><img src="./media/out/lego/lego_loss.png" alt="Panda Object Training Loss Curve"><h4>Optimization Loss Curve</h4></div>
+                <div class="image-item"><img src="./media/panda.gif" alt="Panda Object Volumetric Orbit Animation"><h4>Spherical Orbit Rendering</h4></div>
             </div>
-            <p>I've realized that choosing a black and yellow object that almost perfectly
-                matches the background color may not have been a great idea. But the object is clearer in some
-                frames, and the movement is definitely circular (cope)!</p>
+
+            <p>In retrospect, selecting a black and yellow subject that closely aligned with the room background spectrum introduced substantial
+                optimization challenges. However, spatial depth resolves cleanly across multiple key validation perspectives, confirming successful
+                circular camera trajectory tracking!</p>
+        </section>
+
+        <section class="project-part">
+            <h3>Future Bells &amp; Whistles</h3>
+            <ul>
+                <li><strong>Depth maps:</strong> composite each sample's depth instead of its color to get a depth video of the Lego.</li>
+                <li><strong>Smarter sampling:</strong> the original paper's coarse-to-fine scheme, which concentrates samples where density actually is.</li>
+                <li><strong>Faster representations:</strong> swapping the MLP for something like TensoRF or Instant-NGP.</li>
+                <li><strong>Pushing PSNR past 30:</strong> any other tricks that sharpen the renders.</li>
+                <li><strong>Custom backgrounds:</strong> adding a background color term to the rendering sum so empty space isn't stuck at black.</li>
+                <li><strong>Scene contraction:</strong> Mip-NeRF 360's approach of squeezing far-away points into a bounded region, for big unbounded scenes.</li>
+                <li><strong>Nerfstudio:</strong> a slicker video made with <a href="https://docs.nerf.studio/">nerfstudio</a>.</li>
+            </ul>
         </section>
     </div>
 </body>

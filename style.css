@@ -107,14 +107,6 @@ code { font-family: var(--mono); }
     margin-bottom: 30px;
 }
 
-.deliverable-box {
-    border: 1px solid var(--border-color);
-    border-left: 5px solid var(--primary-color);
-    background-color: #f9f9f9;
-    padding: 15px;
-    margin: 15px 0 25px;
-}
-
 /* Images */
 img {
     max-width: 100%;
@@ -162,11 +154,19 @@ img {
 .grid-gallery .image-item,
 .grid-gallery-2x3 .image-item { max-width: 100%; }
 
+.cols-1 { --cols: 1; }
 .cols-2 { --cols: 2; }
 .cols-3 { --cols: 3; }
 .cols-4 { --cols: 4; }
 .cols-5 { --cols: 5; }
 .cols-6 { --cols: 6; }
+
+/* Narrow grids for small side-by-side comparisons */
+.grid-gallery.narrow { max-width: 560px; margin-left: auto; margin-right: auto; }
+
+/* An item that sits in its own column beside a grid of results */
+.row-span-2 { grid-row: span 2; align-self: center; }
+.row-span-3 { grid-row: span 3; align-self: center; }
 
 .pixelated { image-rendering: pixelated; }
 
@@ -229,4 +229,6 @@ img {
     h2 { font-size: 1.3rem; }
     .project-part { padding: 15px; }
     .grid-gallery, .grid-gallery-2x3 { --cols: 2; }
+    .grid-gallery.cols-1 { --cols: 1; }
+    .row-span-2, .row-span-3 { grid-row: auto; }
 }

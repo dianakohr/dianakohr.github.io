@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js" id="MathJax-script" async></script>
 </head>
 <body>
     <div class="container">
@@ -16,12 +17,18 @@
         <h1>Project 5: Fun with Diffusion Models</h1>
 
         <h2 class="part-heading">Part A: The Power of Diffusion Models!</h2>
+        <p>Part A is all about getting hands-on with a big pretrained diffusion model: we write our own sampling loops around it, then bend
+            those loops toward other jobs like inpainting and making optical illusions.</p>
         <div class="project-part">
             <h3>Part 0: Setup</h3>
-            <div class="deliverable-box">
+            <p>Our model of choice is <a href="https://huggingface.co/DeepFloyd/IF-I-XL-v1.0">DeepFloyd IF</a>, a two-stage text-to-image model
+                from Stability AI. Stage one generates a \(64 \times 64\) image, and stage two upsamples it to \(256 \times 256\).</p>
+            <p>The model can't read raw text, so each prompt is first turned into a 4096-dimensional prompt embedding that it can condition on.
+                Below are three prompts, each run with a few different numbers of inference steps, showing both the small stage-one output and the
+                upsampled stage-two result. The same random seed is reused for the rest of the project.</p>
                 <p><strong>Seed: 225</strong></p>
 
-                <h4>Prompt 1: "a photo of a frog"</h4>
+                <h5>Prompt 1: "a photo of a frog"</h5>
                 <div class="grid-gallery-2x3">
                     <div class="image-item">
                         <img src="./media/A/0/frog_small_10.png" alt="TODO">
@@ -47,7 +54,7 @@
                 </div>
                 <p><strong>Reflection:</strong> The generated frogs look pretty good regardless of number of steps. </p>
                 
-                <h4>Prompt 2: "a chinese bamboo painting"</h4>
+                <h5>Prompt 2: "a chinese bamboo painting"</h5>
                 <div class="grid-gallery-2x3">
                     <div class="image-item">
                         <img src="./media/A/0/bamboo_small_10.png" alt="TODO">
@@ -75,7 +82,7 @@
                 I was expected calligraphy-style images, but I guess my prompt wasn't specific enough.
                 It even tried to imitate Chinese characters.</p>
                 
-                <h4>Prompt 3: "a sketch of a cafe"</h4>
+                <h5>Prompt 3: "a sketch of a cafe"</h5>
                 <div class="grid-gallery-2x3">
                     <div class="image-item">
                         <img src="./media/A/0/cafe_small_10.png" alt="TODO">
@@ -102,14 +109,31 @@
                 <p><strong>Reflection:</strong> I wasn't very specific about what kind of sketch, but these cafe
                 sketches look solid. There is significantly more detail in the larger images, and there seems to be more
                 details (ice cream, for example) with more steps. </p>
-            </div>
         </div>
         
         <h2>Part 1: Sampling Loops</h2>
+        <p>Next, we build our own sampling loops on top of DeepFloyd's pretrained denoisers, first to generate good images and then to tackle
+            other tasks like inpainting and optical illusions.</p>
+
+        <div class="project-part">
+            <h3>Diffusion Models Primer</h3>
+            <p>Diffusion starts from a simple idea: take a clean image \(x_0\) and keep adding noise to it. Each timestep gives a noisier \(x_t\),
+                and by \(t = T\) there's essentially nothing left but noise.</p>
+            <p>A diffusion model learns to run this in reverse. Given \(x_t\) and \(t\), it predicts the noise in the image. From that prediction we
+                can either jump straight to an estimate of the clean \(x_0\), or peel off just a bit of noise to get a slightly cleaner \(x_{t-1}\).</p>
+            <p>Sampling means starting from pure Gaussian noise \(x_T\) and repeating that small step all the way down to \(x_0\). DeepFloyd uses
+                \(T = 1000\), and the amount of noise at each step is set by coefficients \(\bar\alpha_t\) that were fixed when the model was trained.</p>
+        </div>
 
         <div class="project-part">
             <h3>1.1 Implementing the Forward Process</h3>
-            <div class="deliverable-box">
+            <p>The forward process is the part that adds noise. Formally, it's
+                $$q(x_t \mid x_0) = \mathcal{N}\left(x_t;\ \sqrt{\bar\alpha_t}\, x_0,\ (1 - \bar\alpha_t)\mathbf{I}\right)$$
+                or, in a form that's easy to implement,
+                $$x_t = \sqrt{\bar\alpha_t}\, x_0 + \sqrt{1 - \bar\alpha_t}\, \epsilon \quad \text{where } \epsilon \sim \mathcal{N}(0, 1).$$
+                So we scale the clean image by \(\sqrt{\bar\alpha_t}\) and add Gaussian noise with variance \(1 - \bar\alpha_t\). Notice it isn't purely
+                additive: the image itself shrinks too. Since \(\bar\alpha_t\) runs from near 1 at small \(t\) to near 0 at large \(t\), the image
+                gradually fades into noise, as the 64x64 Campanile shows below.</p>
                 <p>Campanile at noise level [250, 500, 750].</p>
                 <div class="image-gallery">
                     <div class="image-item">
@@ -129,12 +153,12 @@
                         <h4>Noisy Campanile at t=750</h4>
                     </div>
                 </div>
-            </div>
         </div>
 
         <div class="project-part">
             <h3>1.2 Classical Denoising (Gaussian Blur)</h3>
-            <div class="deliverable-box">
+            <p>As a baseline, let's see how far classical tools get us. We take the noisy Campanile images at \(t\) = 250, 500, and 750 and try to clean
+                them up with a Gaussian blur. Blurring smears away the noise and the detail together, so a good result is hard to come by.</p>
                 <p>Best Gaussian-denoised version side by side with the noisy image for t=[250, 500, 750].</p>
                 <div class="image-gallery">
                     <div class="image-item">
@@ -162,12 +186,14 @@
                         <h4>Gaussian Blur Denoising at t=750</h4>
                     </div>
                 </div>
-            </div>
         </div>
 
         <div class="project-part">
             <h3>1.3 One-Step Denoising (UNet)</h3>
-            <div class="deliverable-box">
+            <p>Now for a learned denoiser. DeepFloyd's stage-one UNet has seen an enormous number of noisy/clean image pairs, so given \(x_t\) it can
+                estimate the noise hidden inside. It also takes \(t\) as input, so it knows how much noise to expect, plus a text embedding, since it was
+                trained with text conditioning; we use "a high quality photo". One subtlety: we can't just subtract the predicted noise. Because the forward
+                process also scales the image, we solve its equation for \(x_0\) instead.</p>
                 <p>Original, noisy, and one-step denoised images for t=[250, 500, 750].</p>
                 <div class="image-gallery">
                     <div class="image-item">
@@ -195,16 +221,24 @@
                         <h4>One-Step Denoised at t=750</h4>
                     </div>
                 </div>
-            </div>
         </div>
 
         <div class="project-part">
             <h3>1.4 Iterative Denoising</h3>
-            <div class="deliverable-box">
+            <p>One-step denoising does a far better job of pulling the image back onto the natural image manifold, but it struggles as the noise grows,
+                which makes sense since there's less signal to work with. Diffusion models really shine when they denoise a little at a time.</p>
+            <p>Taking all 1000 steps would mean 1000 UNet calls, which is slow. Luckily we can skip steps; why that works comes from viewing diffusion as
+                a differential equation (<a href="https://yang-song.net/blog/2021/score/">this article</a> goes deep on it).</p>
+            <p>To move from timestep \(t\) to a less noisy \(t' &lt; t\), we use
+                $$x_{t'} = \frac{\sqrt{\bar\alpha_{t'}}\,\beta_t}{1 - \bar\alpha_t}\, x_0 + \frac{\sqrt{\alpha_t}\,(1 - \bar\alpha_{t'})}{1 - \bar\alpha_t}\, x_t + v_\sigma$$
+                where \(x_0\) is our current one-step estimate of the clean image, \(\alpha_t = \bar\alpha_t / \bar\alpha_{t'}\), \(\beta_t = 1 - \alpha_t\),
+                and \(v_\sigma\) is a random noise term (which DeepFloyd also predicts). Intuitively, each step blends our clean estimate with the current
+                noisy image, weighted by how far along we are (see equations 6 and 7 of the <a href="https://arxiv.org/abs/2006.11239">DDPM paper</a>).</p>
                 
-                <p><strong>Strided Timesteps:</strong></p>
+                <p><strong>Strided timesteps:</strong> we step down from 990 to 0 in strides of 30. Below, the Campanile is noised to
+                    <code>strided_timesteps[10]</code> and then denoised, showing every 5th step of the loop.</p>
                 
-                <h4>Gradual Denoising (i_start = 10)</h4>
+                <h5>Gradual Denoising (i_start = 10)</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/campanile_iter_1.png" alt="Noisy Campanile at 5th loop"><h4>Step 5 (t=90)</h4></div>
                     <div class="image-item"><img src="./media/A/1/campanile_iter_2.png" alt="Noisy Campanile at 10th loop"><h4>Step 10 (t=240)</h4></div>
@@ -213,7 +247,7 @@
                     <div class="image-item"><img src="./media/A/1/campanile_iter_5.png" alt="Noisy Campanile at 25th loop"><h4>Step 25 (t=690)</h4></div>
                 </div>
                 
-                <h4>Final Comparison</h4>
+                <h5>Final Comparison</h5>
                 <div class="image-gallery">
                     <div class="image-item">
                         <img src="./media/A/1/campanile_original.png" alt="Original Campanile">
@@ -232,12 +266,12 @@
                         <h4>Gaussian Blurred</h4>
                     </div>
                 </div>
-            </div>
         </div>
 
         <div class="project-part">
             <h3>1.5 Diffusion Model Sampling (Unconditional)</h3>
-            <div class="deliverable-box">
+            <p>The same loop can also generate images from nothing: start at <code>i_start = 0</code> with pure random noise and denoise all the way
+                down. The results are passable but not especially impressive, which CFG fixes in the next section.</p>
                 <p>5 sampled images of "a high quality photo".</p>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/gen_1.png" alt="Unconditional Sample 1"><h4>Sample 1</h4></div>
@@ -246,12 +280,17 @@
                     <div class="image-item"><img src="./media/A/1/gen_4.png" alt="Unconditional Sample 4"><h4>Sample 4</h4></div>
                     <div class="image-item"><img src="./media/A/1/gen_5.png" alt="Unconditional Sample 5"><h4>Sample 5</h4></div>
                 </div>
-            </div>
         </div>
         
         <div class="project-part">
             <h3>1.6 Classifier-Free Guidance (CFG)</h3>
-            <div class="deliverable-box">
+            <p>Some of those samples are pretty rough, and a few make no sense at all. Classifier-Free Guidance trades a bit of diversity for a big jump
+                in quality. We compute two noise estimates, one conditioned on the prompt (\(\epsilon_c\)) and one unconditional (\(\epsilon_u\), from the
+                empty prompt ""), and combine them:
+                $$\epsilon = \epsilon_u + \gamma(\epsilon_c - \epsilon_u)$$
+                Setting \(\gamma = 0\) gives the unconditional estimate and \(\gamma = 1\) the conditional one. Push \(\gamma\) above 1, extrapolating
+                past the conditional estimate, and image quality improves dramatically. Exactly why is still an open question
+                (<a href="https://sander.ai/2022/05/26/guidance.html">this blog post</a> digs into it).</p>
                 <p>5 images of "a high quality photo" with CFG scale gamma=3.</p>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/cfg_1.png" alt="CFG Sample 1"><h4>CFG Sample 1</h4></div>
@@ -260,13 +299,17 @@
                     <div class="image-item"><img src="./media/A/1/cfg_4.png" alt="CFG Sample 4"><h4>CFG Sample 4</h4></div>
                     <div class="image-item"><img src="./media/A/1/cfg_5.png" alt="CFG Sample 5"><h4>CFG Sample 5</h4></div>
                 </div>
-            </div>
         </div>
 
         <div class="project-part">
             <h3>1.7 Image-to-image Translation (SDEdit)</h3>
+            <p>From here on, every sample uses CFG. Back in 1.4 we noised a real image and denoised it again, which turns out to be a way to edit
+                images: more noise means bigger changes. To fill in what the noise destroyed, the model has to invent plausible content, so denoising
+                effectively drags whatever we give it back to the natural image manifold.</p>
+            <p>Following <a href="https://sde-image-editing.github.io/">SDEdit</a>, we lightly noise an image and denoise it with the prompt "a high
+                quality photo". Each result is labeled by its starting index; a later start means less noise, so the edits look more and more like the
+                original.</p>
             
-            <div class="deliverable-box">
                 <p>Edits at noise levels [1, 3, 5, 7, 10, 20].</p>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/7/camp.png" alt="Original Campanile"><h4>Original</h4></div>
@@ -297,10 +340,10 @@
                     <div class="image-item"><img src="./media/A/1/7/flower_10.png" alt="Campanile SDEdit at i_start=10"><h4>i_start=10</h4></div>
                     <div class="image-item"><img src="./media/A/1/7/flower_20.png" alt="Campanile SDEdit at i_start=20"><h4>i_start=20</h4></div>
                 </div>
-            </div>
 
             <h3>1.7.1 Editing Hand-Drawn and Web Images</h3>
-            <div class="deliverable-box">
+            <p>This trick is especially fun with images that aren't realistic to begin with, like paintings, sketches, or scribbles. The model projects
+                them onto the natural image manifold, nudging them toward something photo-like.</p>
                 <p>Web and hand-drawn images edited at noise levels [1, 3, 5, 7, 10, 20].</p>
                 
                 <h5>Web images</h5>
@@ -364,37 +407,42 @@
                     <div class="image-item"><img src="./media/A/1/7/umb_10.png" alt="Campanile SDEdit at i_start=10"><h4>i_start=10</h4></div>
                     <div class="image-item"><img src="./media/A/1/7/umb_20.png" alt="Campanile SDEdit at i_start=20"><h4>i_start=20</h4></div>
                 </div>
-            </div>
 
             <h3>1.7.2 Inpainting (RePaint)</h3>
-            <div class="deliverable-box">
+            <p>The same machinery handles inpainting too, as in <a href="https://arxiv.org/abs/2201.09865">RePaint</a>. Given an image \(x_{orig}\) and
+                a binary mask \(\mathbf{m}\), we want new content where \(\mathbf{m}\) is 1 and the original everywhere else. So we run the usual denoising
+                loop, but after each step we overwrite the unmasked region with the original image, noised to the current timestep:
+                $$x_t \leftarrow \mathbf{m} x_t + (1 - \mathbf{m})\, \text{forward}(x_{orig}, t)$$
+                The model only gets to be creative inside the mask, and since the surrounding pixels always carry the right amount of noise, the new
+                content blends in.</p>
 
-                <h4>Campanile Inpainting</h4>
+                <h5>Campanile Inpainting</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/7/camp.png" alt="Original Campanile Image"><h4>Original</h4></div>
                     <div class="image-item"><img src="./media/A/1/7/camp_mask.png" alt="Image with Hole to Fill"><h4>Hole to Fill</h4></div>
                     <div class="image-item"><img src="./media/A/1/7/camp_inpaint.png" alt="Inpainted Campanile Result"><h4>Inpainted Result</h4></div>
                 </div>
 
-                <h4>Cake on Table Inpainting</h4>
+                <h5>Cake on Table Inpainting</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/7/cake.png" alt="Original Campanile Image"><h4>Original</h4></div>
                     <div class="image-item"><img src="./media/A/1/7/cake_mask.png" alt="Image with Hole to Fill"><h4>Hole to Fill</h4></div>
                     <div class="image-item"><img src="./media/A/1/7/cake_inpaint.png" alt="Inpainted Campanile Result"><h4>Inpainted Result</h4></div>
                 </div>
                 
-                <h4>Orange Flower Inpainting</h4>
+                <h5>Orange Flower Inpainting</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/7/flower.png" alt="Original Campanile Image"><h4>Original</h4></div>
                     <div class="image-item"><img src="./media/A/1/7/flower_mask.png" alt="Image with Hole to Fill"><h4>Hole to Fill</h4></div>
                     <div class="image-item"><img src="./media/A/1/7/flower_inpaint.png" alt="Inpainted Campanile Result"><h4>Inpainted Result</h4></div>
                 </div>
-            </div>
             
             <h3>1.7.3 Text-Conditional Image-to-image Translation</h3>
-            <div class="deliverable-box">
+            <p>Next, we swap the generic prompt for a specific one. The process is the same as SDEdit, but now the text steers the result, so it's
+                projection plus control through language. The outputs blend the original image with the prompt, leaning closer to the original as the
+                starting index grows.</p>
 
-                <h4>Prompt: "a snake"</h4>
+                <h5>Prompt: "a snake"</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/7/camp.png" alt="Original Campanile"><h4>Original</h4></div>
                     <div class="image-item"><img src="./media/A/1/7/camp_snake_1.png" alt="Campanile SDEdit at i_start=1"><h4>i_start=1</h4></div>
@@ -424,43 +472,53 @@
                     <div class="image-item"><img src="./media/A/1/7/flower_snake_10.png" alt="Campanile SDEdit at i_start=10"><h4>i_start=10</h4></div>
                     <div class="image-item"><img src="./media/A/1/7/flower_snake_20.png" alt="Campanile SDEdit at i_start=20"><h4>i_start=20</h4></div>
                 </div>
-            </div>
         </div>
 
         <div class="project-part">
             <h3>1.8 Visual Anagrams</h3>
-            <div class="deliverable-box">
+            <p>Diffusion models can also make <a href="https://dangeng.github.io/visual_anagrams/">visual anagrams</a>: images that show one thing
+                right-side up and something else upside down. At each step we get two noise estimates, one for \(x_t\) with prompt \(p_1\) and one for
+                the flipped image with prompt \(p_2\) (flipped back afterward), and denoise with their average:
+                $$\epsilon_1 = \text{CFG of UNet}(x_t, t, p_1)$$
+                $$\epsilon_2 = \text{flip}(\text{CFG of UNet}(\text{flip}(x_t), t, p_2))$$
+                $$\epsilon = (\epsilon_1 + \epsilon_2)/2$$
+                Since every step has to satisfy both prompts, the final image makes sense either way up.</p>
                 <p>Illusions that change appearance when flipped upside down.</p>
 
-                <h4>Illusion 1: An Oil Painting of an Old Man ↔ People around a Campfire</h4>
+                <h5>Illusion 1: An Oil Painting of an Old Man ↔ People around a Campfire</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/fire_man.png" alt="Visual Anagram 1 (Right-side up)"><h4>Right-side Up</h4></div>
                     <div class="image-item"><img src="./media/A/1/man_fire.png" alt="Visual Anagram 1 (Flipped upside down)"><h4>Flipped</h4></div>
                 </div>
                 
-                <h4>Illusion 2: Pencil ↔ Rocket</h4>
+                <h5>Illusion 2: Pencil ↔ Rocket</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/pencil_rocket.png" alt="Visual Anagram 2 (Right-side up)"><h4>Right-side up</h4></div>
                     <div class="image-item"><img src="./media/A/1/rocket_pencil.png" alt="Visual Anagram 2 (Flipped upside down)"><h4>Flipped</h4></div>
                 </div>
                 
-                <h4>Illusion 3: Hat ↔ Chicken</h4>
+                <h5>Illusion 3: Hat ↔ Chicken</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/hat_chicken.png" alt="Visual Anagram 2 (Right-side up)"><h4>Right-side up</h4></div>
                     <div class="image-item"><img src="./media/A/1/chicken_hat.png" alt="Visual Anagram 2 (Flipped upside down)"><h4>Flipped</h4></div>
                 </div>
 
-                <h4>Illusion 4: Cloud ↔ Sheep</h4>
+                <h5>Illusion 4: Cloud ↔ Sheep</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/cloud_sheep.png" alt="Visual Anagram 2 (Right-side up)"><h4>Right-side up</h4></div>
                     <div class="image-item"><img src="./media/A/1/sheep_cloud.png" alt="Visual Anagram 2 (Flipped upside down)"><h4>Flipped</h4></div>
                 </div>
-            </div>
         </div>
 
         <div class="project-part">
             <h3>1.9 Hybrid Images (Factorized Diffusion)</h3>
-            <div class="deliverable-box">
+            <p>With <a href="https://dangeng.github.io/factorized_diffusion/">Factorized Diffusion</a>, we can build hybrid images like the ones from
+                project 2. We estimate the noise under two prompts, then take the low frequencies of one and the high frequencies of the other:
+                $$\epsilon_1 = \text{CFG of UNet}(x_t, t, p_1)$$
+                $$\epsilon_2 = \text{CFG of UNet}(x_t, t, p_2)$$
+                $$\epsilon = f_\text{lowpass}(\epsilon_1) + f_\text{highpass}(\epsilon_2)$$
+                Here \(f_\text{lowpass}\) is a Gaussian blur (kernel size 33, \(\sigma = 2\)) and \(f_\text{highpass}\) is its complement. Up close
+                the high-frequency prompt dominates; from far away, the low-frequency one takes over.</p>
 
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/A/1/water_skull.png" alt="Skull + waterfall"><h4>Up Close (Skull)</h4></div>
@@ -468,119 +526,158 @@
                     <div class="image-item"><img src="./media/A/1/cloudy_sheep.png" alt="Sheep + cloud"><h4>From Afar (Waterfall)</h4></div>
                 </div>
             
-            </div>
         </div>
         
 
+        <div class="project-part">
+            <h3>Future Bells &amp; Whistles</h3>
+            <ul>
+                <li><strong>More visual anagrams:</strong> flipping is just one option; plenty of other transformations can produce anagrams too
+                    (<a href="https://arxiv.org/abs/2311.17919">this paper</a> explores several).</li>
+                <li><strong>A course logo:</strong> text-conditioned image-to-image translation applied to UCB's logo or a quick drawing.</li>
+            </ul>
+        </div>
         <h2 class="part-heading">Part B: Flow Matching from Scratch!</h2>
+        <p>Part B goes from using a pretrained model to building one: we write a UNet from scratch and train it as a flow matching model on MNIST.</p>
 
         <h2>Part 1: Training a Single-Step Denoising UNet</h2>
+        <p>As a warm-up, we start with a one-step denoiser \(D_\theta\) that takes a noisy image \(z\) and tries to output the clean image \(x\).
+            We train it with a plain L2 loss:
+            $$L = \mathbb{E}_{z,x} \|D_\theta(z) - x\|^2$$</p>
         
         <div class="project-part">
             <h3>1.1 Implementing the UNet</h3>
-            <p>The denoiser is implemented as a UNet, using standard blocks like Conv, DownConv, and UpConv, following the structure.  </p>
+            <p>The denoiser is a UNet: a path that downsamples, a path that upsamples, and skip connections linking the two. It's assembled from a
+                handful of blocks:</p>
+            <ul>
+                <li><strong>Conv</strong> keeps the resolution the same and only changes the number of channels.</li>
+                <li><strong>DownConv</strong> halves the spatial resolution.</li>
+                <li><strong>UpConv</strong> doubles it.</li>
+                <li><strong>Flatten</strong> average-pools the 7x7 bottleneck down to 1x1.</li>
+                <li><strong>Unflatten</strong> expands that 1x1 tensor back to 7x7.</li>
+                <li><strong>Concat</strong> stacks two same-size tensors along the channel dimension, which is how the skip connections rejoin.</li>
+            </ul>
+            <p>Each block is a small mix of convolutions, batch norm, and GELU activations with \(D\) hidden channels. Composite blocks chain a few of
+                these together, adding depth and parameters without changing the tensor's shape.</p>
 
             <h3>1.2 Using the UNet to Train a Denoiser</h3>
-            <div class="deliverable-box">
-                <h4>Visualization of the Noising Process</h4>
+            <p>Training needs pairs \((z, x)\) of noisy and clean digits. We make them on the fly by adding scaled Gaussian noise to each clean MNIST
+                image:
+                $$z = x + \sigma\epsilon, \quad \text{where } \epsilon \sim \mathcal{N}(0, \mathbf{I}).$$
+                Below, \(\sigma\) sweeps over \([0.0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0]\) on a digit normalized to \([0, 1]\), and the noise steadily
+                takes over.</p>
+                <h5>Visualization of the Noising Process</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/B/add_noise.png" alt="Original MNIST Digit"><h4>Original -> noisy</h4></div>
                 </div>
-            </div>
 
             <h3>1.2.1 Training</h3>
-            <p>Model trained on MNIST for 5 epochs using sigma=0.5 and D=128 (hidden dimension).</p>
-            <div class="deliverable-box">
-                <h4>Training Loss Curve Plot</h4>
+            <p>We train with \(\sigma = 0.5\) for 5 epochs on the MNIST training set, using hidden dimension \(D = 128\) and Adam with a learning rate
+                of 1e-4. Noise is sampled fresh each time a batch is loaded, so the network never sees the same noisy image twice, which helps it
+                generalize. Test-set results are shown after epochs 1 and 5.</p>
+                <h5>Training Loss Curve Plot</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/B/train_1.png" alt="Training Loss Curve for Single-Step Denoising UNet"><h4>Training Loss (5 Epochs)</h4></div>
                 </div>
                 
-                <h4>Sample Denoised Results</h4>
+                <h5>Sample Denoised Results</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/B/denoise_1_og.png" alt="Original Noisy Input"><h4>Original Noisy Input</h4></div>
                     <div class="image-item"><img src="./media/B/denoise_1_1.png" alt="Sample Denoised Results after 1st Epoch"><h4>After 1st Epoch</h4></div>
                     <div class="image-item"><img src="./media/B/denoise_1_5.png" alt="Sample Denoised Results after 5th Epoch"><h4>After 5th Epoch</h4></div>
                 </div>
-            </div>
             
             <h3>1.2.2 Out-of-Distribution Testing</h3>
-            <p>Testing the denoiser on unseen noise levels.</p>
-            <div class="deliverable-box">
-                <h4>Out-of-Distribution Noise Levels</h4>
+            <p>The denoiser only ever saw \(\sigma = 0.5\) during training. How does it cope with noise levels it hasn't seen? Here's the same test
+                digit with \(\sigma\) ranging from 0.0 to 1.0.</p>
+                <h5>Out-of-Distribution Noise Levels</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/B/ood.png" alt="Denoised image at max OOD sigma"></div>
                 </div>
-            </div>
             
             <h3>1.2.3 Denoising Pure Noise</h3>
-            <p>Training the model to denoise pure Gaussian noise for 5 epochs.</p>
-            <div class="deliverable-box">
-                <h4>Training Loss Curve (Denoising Pure Noise)</h4>
+            <p>To turn a denoiser into a generator, it would need to work from pure noise: start with \(z = \epsilon \sim \mathcal{N}(0, \mathbf{I})\)
+                and produce a clean digit. We retrain exactly as in 1.2.1, but with pure noise as the input, again for 5 epochs. (It's worth asking what
+                the best possible L2 prediction is when the input carries no information about the target.)</p>
+                <h5>Training Loss Curve (Denoising Pure Noise)</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/B/train_2.png" alt="Training Loss Curve for Pure Noise Denoising"><h4>Training Loss (5 Epochs)</h4></div>
                 </div>
 
-                <h4>Sample Results on Pure Noise</h4>
+                <h5>Sample Results on Pure Noise</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/B/denoise_2_og.png" alt="Original Noisy Input"><h4>Original Noisy Input</h4></div>
                     <div class="image-item"><img src="./media/B/denoise_2_1.png" alt="Sample Denoised Results after 1st Epoch"><h4>After 1st Epoch</h4></div>
                     <div class="image-item"><img src="./media/B/denoise_2_5.png" alt="Sample Denoised Results after 5th Epoch"><h4>After 5th Epoch</h4></div>
                 </div>
 
-                <h4>Analysis of Generated Outputs</h4>
+                <h5>Analysis of Generated Outputs</h5>
                 <p><strong>Explanation:</strong> The results don't look like numerical digits; they're just a blurry mass in the center. It's essentially averaging 
                 over all the digits to minimize loss without going for a specific digit.</p>
-            </div>
         </div>
 
         <h2>Part 2: Training a Flow Matching Model</h2>
+        <p>One-step denoising clearly isn't enough to generate digits; we need to denoise iteratively. Flow matching does this by training a UNet
+            to predict the "flow" that carries noise toward data, so we can start from pure noise \(x_0 \sim \mathcal{N}(0, \mathbf{I})\) and follow it
+            to a realistic image \(x_1\).</p>
+        <p>First we need intermediate noisy samples. The simplest choice is a straight line between noise \(x_0\) and a training image \(x_1\):
+            $$x_t = (1 - t)x_0 + tx_1 \quad \text{where } x_0 \sim \mathcal{N}(0, 1),\ t \in [0, 1].$$
+            At small \(t\) we're mostly noise, and as \(t\) approaches 1 we reach the clean image. The flow is simply the velocity along this path,
+            $$u(x_t, t) = \frac{d}{dt} x_t = x_1 - x_0,$$
+            and we train a UNet \(u_\theta(x_t, t)\) to predict it:
+            $$L = \mathbb{E}_{x_0 \sim p_0(x_0),\, x_1 \sim p_1(x_1),\, t \sim U[0,1]} \|(x_1 - x_0) - u_\theta(x_t, t)\|^2.$$</p>
         
         <div class="project-part">
             <h3>2.1 Adding Time Conditioning to UNet</h3>
-            <p>The UNet is modified to accept a scalar time condition.  </p>
+            <p>The UNet now needs to know \(t\). We embed the normalized scalar \(t \in [0, 1]\) with small fully-connected blocks (FCBlocks) and use
+                the embeddings to modulate the network, multiplying them into the Unflatten output and the first UpConv output. Note that the network no
+                longer predicts a clean image: it predicts the flow from \(x_0\) to \(x_1\), which mixes image content with the noise to be removed.</p>
 
             <h3>2.2 Training the UNet (Time-Conditioned Only)</h3>
+            <p>Training is straightforward: pick a training image \(x_1\) and a random \(t\), build \(x_t\) by interpolating with noise, and regress
+                the network's output onto the flow at \(x_t\). Repeat over many images and timesteps until it converges. We use hidden dimension
+                \(D = 64\), batch size 64, and Adam starting at a learning rate of 1e-2, with exponential decay \(\gamma = 0.1^{(1.0/N_\text{epochs})}\)
+                applied after each epoch.</p>
             
-            <div class="deliverable-box">
-                <h4>Training Loss Curve (Time-Conditioned UNet)</h4>
+                <h5>Training Loss Curve (Time-Conditioned UNet)</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/B/train_3.png" alt="Training Loss Curve for Time-Conditioned UNet"><h4>Training Loss (Total Epochs)</h4></div>
                 </div>
-            </div>
 
             <h3>2.3 Sampling from the UNet (Time-Conditioned Only)</h3>
+            <p>To sample, we start from pure noise and take small steps along the predicted flow until we arrive at a clean image. The outputs aren't
+                flawless, but recognizable digits start to appear.</p>
         
-            <div class="deliverable-box">
-                <h4>Sampling Results (Time-Conditioned Only)</h4>
+                <h5>Sampling Results (Time-Conditioned Only)</h5>
                 <p>Generated samples after training for 1, 5, and 10 epochs.</p>
                 <div class="grid-gallery-2x3">
                     <div class="image-item"><img src="./media/B/denoise_3_1.png" alt="Sample Denoised Results after 1st Epoch"><h4>After 1st Epoch</h4></div>
                     <div class="image-item"><img src="./media/B/denoise_3_5.png" alt="Sample Denoised Results after 5th Epoch"><h4>After 5th Epoch</h4></div>
                     <div class="image-item"><img src="./media/B/denoise_3_5.png" alt="Sample Denoised Results after 5th Epoch"><h4>After 10th Epoch</h4></div>
                 </div>
-            </div>
         </div>
 
         <h2>Part 2.4 - 2.6: Class-Conditioning and Sampling</h2>
         
         <div class="project-part">
             <h3>2.4 Adding Class-Conditioning to UNet</h3>
-            <p>The UNet is further conditioned on a one-hot vector representing the digit class.</p>
-            <p>Dropout is implemented with probability p=0.1 to set c=0 for unconditional generation.</p>
+            <p>For better samples and more control, we also condition on the digit class (0-9), given as a one-hot vector \(c\) and embedded with two
+                more FCBlocks. The class embedding scales and the time embedding shifts the Unflatten and first UpConv outputs. We still want the model to
+                work without a class, which is what makes classifier-free guidance from Part A possible, so 10% of the time
+                (\(p_\text{uncond} = 0.1\)) we zero out \(c\) during training.</p>
 
             <h3>2.5 Training the UNet (Class-Conditioned)</h3>
-            <div class="deliverable-box">
-                <h4>Training Loss Curve (Class-Conditioned UNet)</h4>
+            <p>Training matches the time-only setup, except that we now pass in \(c\) and occasionally drop it for unconditional training.</p>
+                <h5>Training Loss Curve (Class-Conditioned UNet)</h5>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/B/train_4.png" alt="Training Loss Curve for Class-Conditioned UNet"><h4>Training Loss (Total Epochs)</h4></div>
                 </div>
-            </div>
 
             <h3>2.6 Sampling from the UNet (Class-Conditioned)</h3>
+            <p>Sampling now uses class conditioning plus classifier-free guidance with \(\gamma = 5.0\). Knowing the class helps the model converge
+                faster, so 10 epochs of training is plenty.</p>
             
-            <div class="deliverable-box">
-                <h4>Sampling Results (Class-Conditioned)</h4>
+                <h5>Sampling Results (Class-Conditioned)</h5>
                 <p>Generated samples after training for 1, 5, and 10 epochs. </p>
                 <div class="grid-gallery-2x3">
                     <div class="image-item"><img src="./media/B/denoise_4_1.png" alt="Sample Denoised Results after 1st Epoch"><h4>After 1st Epoch</h4></div>
@@ -588,7 +685,9 @@
                     <div class="image-item"><img src="./media/B/denoise_4_5.png" alt="Sample Denoised Results after 5th Epoch"><h4>After 10th Epoch</h4></div>
                 </div>
 
-                <h4>Removing the Learning Rate Scheduler</h4>
+                <h5>Removing the Learning Rate Scheduler</h5>
+                <p>The exponential learning rate scheduler is one more moving part to tune. Can we drop it and keep the same quality? Here we train
+                    without it and compare.</p>
                 <p><strong>Visualization without Scheduler:</strong></p>
                 <div class="image-gallery">
                     <div class="image-item"><img src="./media/B/train_5.png" alt="Training Loss Curve for Class-Conditioned UNet"><h4>Training Loss (Total Epochs)</h4></div>
@@ -600,7 +699,16 @@
                 </div>
                 <p><strong>Compensation/Strategy:</strong> The training worked fine without the learning rate scheduler. As you can see, the results are quite clear with the same number 
                 of epochs. The training loss plot seems to flucuate a little more without learning rate decay (more spiky). Maybe a smaller learning rate would fix that issue.</p>
-            </div>
+        </div>
+
+        <div class="project-part">
+            <h3>Future Bells &amp; Whistles</h3>
+            <ul>
+                <li><strong>A stronger time-only UNet:</strong> the time-conditioned model from 2.3 lags well behind the class-conditioned one; longer
+                    training or a more expressive architecture could narrow the gap.</li>
+                <li><strong>Other datasets:</strong> nothing here is specific to digits, so SVHN (fancier digits), Fashion-MNIST (still grayscale), or
+                    CIFAR-10 would be natural next targets.</li>
+            </ul>
         </div>
     </div>
 </body>

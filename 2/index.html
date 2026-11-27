@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js" id="MathJax-script" async></script>
 </head>
 <body>
     <div class="container">
@@ -16,9 +17,15 @@
         <h1>Project 2: Fun with Filters and Frequencies</h1>
 
         <h2>Part 1: Fun with Filters</h2>
+        <p>Filtering is at the heart of image processing, so we start by getting a feel for 2D convolution.
+            Our first filters are about the simplest edge detectors there are: finite differences in \(x\) and \(y\).
+            $$D_x = \begin{bmatrix} 1 & 0 & -1 \end{bmatrix}, \quad
+            D_y = \begin{bmatrix} 1 & 0 & -1 \end{bmatrix}^\intercal$$</p>
 
         <section class="project-part">
             <h3>Part 1.1: Convolutions from Scratch!</h3>
+            <p>A quick refresher: convolution slides a flipped kernel over the image and sums the weighted
+                products at each pixel. Below are two zero-padded versions, one with four nested loops and one with two.</p>
             <h5>Convolution with 4 for loops:</h5>
 <pre><code>def convolve_4_loops(im, filter):
     im_x, im_y = im.shape
@@ -53,15 +60,10 @@
     return convolution</code></pre>
 
             <p>Here's the picture I used to compare different implementations of convolution.
-                Although they produced the exact same results, scipy was consistently the fastest.
-                2 loops was faster than 4 loops on the box filter (9x9), but slower on the finite
-                difference filters (1x3, 3x1). Scipy's implementation also allows a lot of flexibility
-                in terms of padding. Setting mode='same' is the behavior we want, but there are other
-                options that vary padding size and values.</p>
-            <div class="image-gallery">
-                <div class="image-item"><img src="./media/in/frog.jpg" alt="frog"><h4>original</h4></div>
-            </div>
-            <div class="grid-gallery cols-3">
+                Each one runs a 9x9 box filter plus \(D_x\) and \(D_y\), timed against
+                <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.convolve2d.html">scipy.signal.convolve2d</a>.</p>
+            <div class="grid-gallery cols-4">
+                <div class="image-item row-span-3"><img src="./media/in/frog.jpg" alt="frog"><h4>original</h4></div>
                 <div class="image-item"><img src="./media/out/part1/frog_box_4_loops.jpg" alt="frog_box_4_loops"><h4>box filter, 4 loops: 16.300199 seconds</h4></div>
                 <div class="image-item"><img src="./media/out/part1/frog_box_2_loops.jpg" alt="frog_box_2_loops"><h4>box filter, 2 loops: 1.900843 seconds</h4></div>
                 <div class="image-item"><img src="./media/out/part1/frog_box_scipy.jpg" alt="frog_box_scipy"><h4>box filter, scipy: 0.795131 seconds</h4></div>
@@ -72,10 +74,18 @@
                 <div class="image-item"><img src="./media/out/part1/frog_dy_2_loops.jpg" alt="frog_dy_2_loops"><h4>dy filter, 2 loops: 2.06747 seconds</h4></div>
                 <div class="image-item"><img src="./media/out/part1/frog_dy_scipy.jpg" alt="frog_dy_scipy"><h4>dy filter, scipy: 0.007944 seconds</h4></div>
             </div>
+            <p>Although they produced the exact same results, scipy was consistently the fastest.
+                2 loops was faster than 4 loops on the box filter (9x9), but slower on the finite
+                difference filters (1x3, 3x1). Scipy's implementation also allows a lot of flexibility
+                in terms of padding. Setting <code>mode='same'</code> is the behavior we want, but there are other
+                options that vary padding size and values.</p>
         </section>
 
         <section class="project-part">
             <h3>Part 1.2: Finite Difference Operator</h3>
+            <p>Convolving the cameraman with \(D_x\) and \(D_y\) gives his partial derivatives, which combine into the
+                gradient magnitude \(\sqrt{I_x^2 + I_y^2}\). Thresholding that produces a binary edge map; the art is in
+                choosing a cutoff that keeps the real edges and throws away the noise.</p>
             <div class="grid-gallery cols-5">
                 <div class="image-item"><img src="./media/in/cameraman.png" alt="cameraman"><h4>cameraman</h4></div>
                 <div class="image-item"><img src="./media/out/part1/cm_dx.jpg" alt="cm_dx"><h4>cameraman dx</h4></div>
@@ -91,10 +101,13 @@
 
         <section class="project-part">
             <h3>Part 1.3: Derivative of Gaussian (DoG) Filter</h3>
-            <div class="image-gallery">
-                <div class="image-item"><img src="./media/out/part1/cm_g.jpg" alt="cm_g"><h4>smoothed cameraman</h4></div>
-            </div>
-            <div class="grid-gallery cols-4">
+            <p>Raw finite differences amplify noise, so we smooth the image with a Gaussian \(G\) first and then repeat
+                the steps above. (A 2D Gaussian is just the outer product of a 1D one, such as the output of
+                <code>cv2.getGaussianKernel</code>, with itself.) Since convolution is associative,
+                \((I * G) * D_x = I * (G * D_x)\), so we can fold both steps into a single derivative of Gaussian (DoG)
+                filter and convolve only once.</p>
+            <div class="grid-gallery cols-5">
+                <div class="image-item row-span-2"><img src="./media/out/part1/cm_g.jpg" alt="cm_g"><h4>smoothed cameraman</h4></div>
                 <div class="image-item"><img src="./media/out/part1/cm_g_dx.jpg" alt="cm_g_dx"><h4>smoothed cameraman dx</h4></div>
                 <div class="image-item"><img src="./media/out/part1/cm_g_dy.jpg" alt="cm_g_dy"><h4>smoothed cameraman dy</h4></div>
                 <div class="image-item"><img src="./media/out/part1/cm_g_d_grad_mag.jpg" alt="cm_g_d_grad_mag"><h4>smoothed cameraman gradient magnitude</h4></div>
@@ -111,10 +124,23 @@
                 are clearer, we can see more of the background buildings, and noise doesn't increase)!</p>
         </section>
 
+        <section class="project-part">
+            <h3>Future Bells &amp; Whistles</h3>
+            <p>A natural extension is visualizing gradient orientation as hue in HSV space, ideally with one of
+                matplotlib's <a href="https://matplotlib.org/stable/users/explain/colors/colormaps.html#cyclic">cyclic colormaps</a>
+                so the angles wrap around smoothly.</p>
+        </section>
+
         <h2>Part 2: Fun with Frequencies!</h2>
 
         <section class="project-part">
             <h3>Part 2.1: Image "Sharpening"</h3>
+            <p>A Gaussian is a low-pass filter, so subtracting a blurred copy from the original leaves only the high
+                frequencies: the edges and fine detail. Images look crisper when those frequencies are stronger, so we
+                boost them by adding some back in:
+                $$I_{\text{sharp}} = I + \alpha\,(I - I * G)$$
+                Because every step is linear, this collapses into one convolution with the unsharp mask filter
+                \((1+\alpha)e - \alpha G\), where \(e\) is the unit impulse.</p>
             <p>Apart from the provided Taj image, I tried sharpening a blurry picture of a panda (the glass was foggy).
                 We start by blurring the image; when we subtract this from the original, we get a high frequency version
                 that essentially captures details. To sharpen the image, we add the high frequency details to the original.</p>
@@ -151,6 +177,16 @@
 
         <section class="project-part">
             <h3>Part 2.2: Hybrid Images</h3>
+            <p><a href="https://en.wikipedia.org/wiki/Hybrid_image">Hybrid images</a>, introduced by Oliva, Torralba, and
+                Schyns in their 2006 SIGGRAPH
+                <a href="https://web.archive.org/web/20070315210101/http://cvcl.mit.edu/hybrid/OlivaTorralb_Hybrid_Siggraph06.pdf">paper</a>,
+                look like one thing up close and something else from across the room. The trick is that fine detail dominates
+                what we see when we can resolve it, but from far away only the smooth, low-frequency content survives. Pair
+                the high frequencies of one picture with the low frequencies of another, and which one you see depends on
+                where you stand.</p>
+            <p>In practice, we low-pass one image with a Gaussian, high-pass the other by subtracting its own Gaussian blur
+                (an impulse-minus-Gaussian filter), and sum the two. Getting each filter's
+                <a href="http://en.wikipedia.org/wiki/Cutoff_frequency">cutoff frequency</a> right takes some trial and error.</p>
             <div class="grid-gallery cols-3">
                 <div class="image-item"><img src="./media/in/derek.jpg" alt="derek"><h4>derek</h4></div>
                 <div class="image-item"><img src="./media/in/nutmeg.jpg" alt="nutmeg"><h4>nutmeg</h4></div>
@@ -166,9 +202,12 @@
                 <div class="image-item"><img src="./media/out/part2/safp.jpg" alt="safp"><h4>shelly-ann fraser-pryce</h4></div>
             </div>
 
-            <p>Here is the full process for pancake Oski. Each step has a corresponding FFT. My frequency
-                cutoffs were σ=4 for Oski, and σ=12 for the pancake. I found these cutoffs made the pancake
-                sharp enough up close, and Oski obvious enough from a distance, without overpowering each other.</p>
+            <p>Here is the full process and frequency analysis for pancake Oski, starting from the original images above.
+                The images are aligned first, since how well their features line up shapes how we perceive the result.
+                Each step has a corresponding FFT. These plots show the log magnitude of the centered 2D Fourier transform,
+                <code>np.log(np.abs(np.fft.fftshift(np.fft.fft2(gray_image))))</code>. My frequency cutoffs
+                were σ=4 for Oski, and σ=12 for the pancake. I found these cutoffs made the pancake sharp enough up close,
+                and Oski obvious enough from a distance, without overpowering each other.</p>
             <div class="grid-gallery cols-5">
                 <div class="image-item"><img src="./media/out/part2/oski_aligned.jpg" alt="oski_aligned"><h4>oski aligned</h4></div>
                 <div class="image-item"><img src="./media/out/part2/pancake_aligned.jpg" alt="pancake_aligned"><h4>pancake aligned</h4></div>
@@ -184,7 +223,31 @@
         </section>
 
         <section class="project-part">
+            <h3>Future Bells &amp; Whistles</h3>
+            <p>Color could make the illusion stronger. It would be interesting to compare coloring the high-frequency
+                image, the low-frequency one, or both.</p>
+        </section>
+
+        <section class="project-part">
+            <h3>Multi-Resolution Blending and the Oraple Journey</h3>
+            <p>Next up is seamless blending with image splines, following Burt and Adelson's 1983
+                <a href="http://persci.mit.edu/pub_pdfs/spline83.pdf">paper</a>. Instead of joining two images along a
+                single seam, we blend each frequency band separately: coarse structure transitions gradually over a wide
+                region, while fine detail switches over quickly. The result is a join that's much harder to spot.</p>
+            <p>There are two steps:</p>
+            <ol>
+                <li>build and visualize Gaussian and Laplacian stacks,</li>
+                <li>use those stacks to blend images, with some creative results.</li>
+            </ol>
+        </section>
+
+        <section class="project-part">
             <h3>Part 2.3: Gaussian and Laplacian Stacks</h3>
+            <p>A stack is a pyramid without the downsampling. Each Gaussian level is the previous one blurred again, so
+                every image stays full size (a grayscale stack fits neatly in one 3D array) while still capturing
+                progressively coarser scales, much like a pyramid that halves at each level. The Laplacian stack stores the
+                differences between neighboring Gaussian levels, \(L_i = G_i - G_{i+1}\), plus the final Gaussian level, so
+                the whole stack sums back to the original image.</p>
             <h5>Apple Gaussian stack:</h5>
             <div class="grid-gallery cols-5">
                 <img src="./media/out/part2/apple_ga_0.jpg" alt="apple_ga_0">
@@ -221,6 +284,11 @@
 
         <section class="project-part">
             <h3>Part 2.4: Multiresolution Blending (aka the oraple!)</h3>
+            <p>Blending is guided by a mask, which gets its own Gaussian stack alongside the Laplacian stacks of the two
+                images. Each level is combined as
+                $$L^{\text{blend}}_i = G^{\text{mask}}_i\,L^A_i + \left(1 - G^{\text{mask}}_i\right) L^B_i$$
+                and summing the levels gives the final image. Since the mask gets blurrier at each level, the transition
+                widens for coarse features and stays tight for fine ones. For a straight seam, the mask is just a step function.</p>
             <h5>The oraple:</h5>
             <div class="grid-gallery cols-4">
                 <img src="./media/out/part2/apple_l_0.jpg" alt="apple_l_0">
