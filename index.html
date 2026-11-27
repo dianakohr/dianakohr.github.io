@@ -3,29 +3,207 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Diana Kohr | CS 180 Portfolio</title>
+    <title>Diana Kohr</title>
+    <meta name="description" content="Diana Kohr — EECS M.S. student at UC Berkeley working on cryptography and security.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./site.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>CS 180 Portfolio</h1>
-            <p class="subtitle">Name: Diana Kohr</p>
-            <p class="subtitle">Status: So close to freedom!!!</p>
-        </header>
+    <div class="layout">
+        <aside class="sidebar">
+            <img class="portrait" src="./diana.jpeg" alt="Diana Kohr in front of the Golden Gate Bridge" width="480" height="480">
+            <h1 class="name">Diana Kohr</h1>
+            <p class="role">M.S. student, Electrical Engineering &amp; Computer Sciences<br>University of California, Berkeley</p>
+            <nav class="toc" aria-label="Sections">
+                <ul>
+                    <li><a href="#research">Research</a></li>
+                    <li><a href="#teaching">Teaching</a></li>
+                    <li><a href="#projects">Projects</a></li>
+                    <li><a href="#coursework">Coursework</a></li>
+                </ul>
+            </nav>
+        </aside>
 
         <main>
-            <ul class="projects-list">
-                <li class="project-item"><a href="./0/index.html">Project 0: Becoming Friends with Your Camera</a></li>
-                <li class="project-item"><a href="./1/index.html">Project 1: Colorizing the Prokudin-Gorskii Photo Collection</a></li>
-                <li class="project-item"><a href="./2/index.html">Project 2: Fun with Filters and Frequencies</a></li>
-                <li class="project-item"><a href="./3/index.html">Project 3: (Auto)stitching and Photo Mosaics</a></li>
-                <li class="project-item"><a href="./4/index.html">Project 4: Neural Radiance Field</a></li>
-                <li class="project-item"><a href="./5/index.html">Project 5: Fun with Diffusion Models</a></li>
-            </ul>
+            <p class="intro">I'm an M.S. student in Electrical Engineering and Computer Sciences at UC Berkeley
+                (expected May 2027), where I also earned B.A.s in Computer Science and Applied Mathematics in May 2026.
+                I work on cryptography and security research, and I love teaching theory!</p>
+
+            <section id="research">
+                <h2>Research</h2>
+                <div class="entry">
+                    <h3>Graduate Researcher, Berkeley Cryptography</h3>
+                    <p class="meta">Advised by Professor Sanjam Garg</p>
+                    <div class="sub">
+                        <div class="entry-row">
+                            <h4>Predicate Credentials for Privacy-Preserving Decentralized Webs of Trust <span class="status">Under review</span></h4>
+                            <time>July 2026 – present</time>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="entry">
+                    <h3>Undergraduate Researcher, Berkeley Laboratory for Usable and Experimental Security</h3>
+                    <div class="sub">
+                        <div class="entry-row">
+                            <h4>Potential Security Failures and Privacy Concerns of TOTP Apps for 2FA <span class="status">In preparation</span></h4>
+                            <time>May 2024 – present</time>
+                        </div>
+                    </div>
+                    <div class="sub">
+                        <div class="entry-row">
+                            <h4>Compliance of Open-Source Codebases with Privacy Regulations</h4>
+                            <time>Apr 2024 – Aug 2024</time>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="teaching">
+                <h2>Teaching</h2>
+
+                <div class="timeline-group">
+                    <h3>Upper Division Math Tutor at Student Learning Center</h3>
+                    <p class="meta">.
+                        </p>
+                    <ol class="timeline">
+                        <li>
+                            <span class="term">Spring 2024</span>
+                            <div class="tl-body">
+                                <h4>Math 104, Math 110</h4>
+                                <p>Hosted drop-in office hours and taught topic review sessions for 
+                                    Introduction to Analysis and Abstract Linear Algebra</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="term">Summer 2024</span>
+                            <div class="tl-body">
+                                <h4>Math 104, Math 110, Math 113</h4>
+                                <p>Started tutoring Introduction to Abstract Algebra as well. 
+                                    Helped expand the program to include Math 128A.</p>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+
+                <div class="timeline-group">
+                    <h3>CS Course Staff</h3>
+                    <ol class="timeline">
+                        <li>
+                            <span class="term">Fall 2024</span>
+                            <div class="tl-body">
+                                <h4>CS 170 Tutor</h4>
+                                <p>Efficient Algorithms and Intractable Problems</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="term">Spring 2025</span>
+                            <div class="tl-body">
+                                <h4>CS 170 TA</h4>
+                                <p>Taught weekly discussion sections, held office hours, wrote exam problems, and created worksheets.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="term">Fall 2025</span>
+                            <div class="tl-body">
+                                <h4>CS 170 Head TA</h4>
+                                <p>Managed logistics and infrastructure for a class of over 400 students, and led a team of ~30 course staff.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="term">Spring 2026</span>
+                            <div class="tl-body">
+                                <h4>CS 170 Tutor</h4>
+                            </div>
+                        </li>
+                        <li class="now">
+                            <span class="term">Fall 2026</span>
+                            <div class="tl-body">
+                                <h4>Data C101 <span class="status">Current</span></h4>
+                                <p>Data Engineering</p>
+                            </div>
+                        </li>
+                        <li class="future">
+                            <span class="term">Spring 2027</span>
+                            <div class="tl-body">
+                                <h4>CS 170 Head TA <span class="status">Upcoming</span></h4>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+            </section>
+
+            <section id="projects">
+                <h2>Projects</h2>
+                <div class="entry">
+                    <div class="entry-row">
+                        <h3>Learning to Jailbreak Speech-Language Models</h3>
+                        <time>Fall 2026 (ongoing)</time>
+                    </div>
+                    <p>An automated red-teaming framework in which a trainable speech attacker learns, over multi-turn
+                        interactions, to extract a secret key from a defender speech-language model. Compares modalities on
+                        disclosure rate, query efficiency, and transferability to unseen defenders.</p>
+                </div>
+                <div class="entry">
+                    <div class="entry-row">
+                        <h3>LoRA for Training</h3>
+                        <time>Fall 2025</time>
+                    </div>
+                    <p>Investigated whether Low-Rank Adaptation, usually used for fine-tuning, can be generalized to train
+                        models efficiently from scratch. Proposed <em>rank decay</em> to combine the expressiveness of higher
+                        ranks with the efficiency of lower ranks. Both static and adaptive rank decay significantly sped up
+                        training, with slightly worse learning curves than the baseline.</p>
+                </div>
+                <div class="entry">
+                    <div class="entry-row">
+                        <h3>Audio Watermarking</h3>
+                        <time>Fall 2025</time>
+                    </div>
+                    <p>Benchmarked common audio watermarking schemes on runtime, imperceptibility, and robustness to attacks.
+                        Discovered the Toeplitz structure of the embeddings, and showed that worse conditioning — even within
+                        the range of condition numbers seen in real audio — leads to more successful attacks.</p>
+                </div>
+            </section>
+
+            <section id="coursework">
+                <h2>Coursework</h2>
+                <div class="courses">
+                    <div>
+                        <h3>Computer Science</h3>
+                        <ul>
+                            <li><span class="num">152</span> Computer Architecture</li>
+                            <li><span class="num">161</span> Computer Security</li>
+                            <li><span class="num">162</span> Operating Systems</li>
+                            <li><span class="num">164</span> Compilers</li>
+                            <li><span class="num">170</span> Algorithms</li>
+                            <li><span class="num">180</span> <span>Computer Vision <a class="pill" href="./cs180/index.html">Portfolio</a></span></li>
+                            <li><span class="num">182</span> Deep Neural Networks</li>
+                            <li><span class="num">185</span> Reinforcement Learning</li>
+                            <li><span class="num">186</span> Database Systems</li>
+                            <li><span class="num">189</span> Machine Learning</li>
+                            <li><span class="num">270</span> Combinatorial Algorithms</li>
+                            <li><span class="num">271</span> Randomness and Computation</li>
+                            <li><span class="num">276</span> Cryptography</li>
+                            <li><span class="num">283A</span> Natural Language Processing</li>
+                            <li><span class="num">294</span> AI Safety and Alignment</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3>Mathematics</h3>
+                        <ul>
+                            <li><span class="num">104</span> Introduction to Analysis</li>
+                            <li><span class="num">110</span> Abstract Linear Algebra</li>
+                            <li><span class="num">113</span> Introduction to Abstract Algebra</li>
+                            <li><span class="num">128A</span> Numerical Analysis</li>
+                            <li><span class="num">185</span> Introduction to Complex Analysis</li>
+                            <li><span class="num">221</span> Advanced Matrix Computations</li>
+                            <li><span class="num">249</span> Algebraic Combinatorics</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
         </main>
     </div>
 </body>

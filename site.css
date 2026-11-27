@@ -1,0 +1,375 @@
+/* Styles for the personal home page (the CS 180 portfolio uses style.css) */
+:root {
+    --bg: #fbfaf7;
+    --surface: #ffffff;
+    --text: #1f2328;
+    --muted: #5d6670;
+    --rule: #e3dfd7;
+    --accent: #1d4e89;
+    --accent-soft: rgba(29, 78, 137, 0.08);
+    --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --sans: 'Inter', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #131518;
+        --surface: #1a1d21;
+        --text: #e4e6e9;
+        --muted: #9aa3ad;
+        --rule: #2c3036;
+        --accent: #8ab4f0;
+        --accent-soft: rgba(138, 180, 240, 0.1);
+        color-scheme: dark;
+    }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+}
+
+a {
+    color: var(--accent);
+    text-decoration: none;
+    text-underline-offset: 3px;
+}
+
+a:hover, a:focus-visible { text-decoration: underline; }
+
+/* ---------- Layout ---------- */
+.layout {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 64px 32px;
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 72px;
+}
+
+.sidebar {
+    position: sticky;
+    top: 64px;
+    align-self: start;
+}
+
+/* ---------- Sidebar ---------- */
+.portrait {
+    display: block;
+    width: 200px;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 14px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.name {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 2.4rem;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    margin: 0 0 12px;
+}
+
+.role {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.98rem;
+    line-height: 1.5;
+}
+
+.toc {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+}
+
+.toc ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.toc a {
+    display: block;
+    padding: 4px 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+}
+
+.toc a:hover, .toc a:focus-visible {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+/* ---------- Content ---------- */
+.intro {
+    font-family: var(--serif);
+    font-size: 1.22rem;
+    line-height: 1.6;
+    margin: 0 0 8px;
+}
+
+section {
+    margin-top: 56px;
+    scroll-margin-top: 32px;
+}
+
+section > h2 {
+    font-family: var(--sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    margin: 0 0 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+}
+
+.entry { margin: 0 0 28px; }
+.entry:last-child { margin-bottom: 0; }
+
+.entry-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 2px 24px;
+}
+
+/* the title wraps within its own space so the date stays on the first line */
+.entry-row > :first-child { flex: 1 1 auto; min-width: 0; }
+.entry-row > time, .entry-row > .date { flex: 0 0 auto; }
+
+.entry h3 {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.35;
+    margin: 0;
+}
+
+.entry h4 {
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0;
+}
+
+time, .date {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.meta {
+    color: var(--muted);
+    margin: 2px 0 0;
+    font-size: 0.95rem;
+}
+
+.entry p:not(.meta) { margin: 8px 0 0; }
+
+.sub {
+    margin-top: 16px;
+    padding-left: 16px;
+    border-left: 2px solid var(--rule);
+}
+
+.status {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 500;
+    vertical-align: 2px;
+}
+
+/* ---------- Teaching timeline ---------- */
+.timeline-group { margin: 0 0 32px; }
+.timeline-group:last-child { margin-bottom: 0; }
+
+.timeline-group h3 {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.35;
+    margin: 0;
+}
+
+.timeline-group .meta { margin-bottom: 0; }
+
+.timeline {
+    --term-w: 104px;
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+}
+
+.timeline li {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--term-w) minmax(0, 1fr);
+    column-gap: 36px;
+    padding-bottom: 20px;
+}
+
+.timeline li:last-child { padding-bottom: 0; }
+
+/* connecting line from this dot down to the next one */
+.timeline li::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--term-w) + 17px);
+    top: 14px;
+    bottom: -6px;
+    width: 2px;
+    background: var(--rule);
+}
+
+.timeline li:last-child::before { display: none; }
+
+/* the dot */
+.timeline li::after {
+    content: "";
+    position: absolute;
+    left: calc(var(--term-w) + 12px);
+    top: 6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: var(--bg);
+}
+
+.timeline li.now::after { background: var(--accent); }
+.timeline li.future::after { border-color: var(--muted); opacity: 0.7; }
+
+.term {
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.6;
+    padding-top: 1px;
+}
+
+.tl-body h4 {
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.tl-body p {
+    margin: 2px 0 0;
+    font-size: 0.95rem;
+}
+
+/* ---------- Coursework ---------- */
+.courses {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 40px;
+}
+
+.courses h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0 0 8px;
+}
+
+.courses ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.courses li {
+    display: flex;
+    gap: 12px;
+    padding: 3px 0;
+    font-size: 0.95rem;
+}
+
+.courses .num {
+    flex: 0 0 3em;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.pill {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 9px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.6;
+    vertical-align: 1px;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.pill:hover, .pill:focus-visible {
+    background: var(--accent);
+    color: var(--bg);
+    text-decoration: none;
+}
+
+
+/* ---------- Small screens ---------- */
+@media (max-width: 860px) {
+    .layout {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 40px 20px;
+    }
+
+    .sidebar { position: static; }
+
+    .toc {
+        margin-top: 24px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--rule);
+    }
+
+    .toc ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 18px;
+    }
+
+    .intro { margin-top: 28px; }
+    section { margin-top: 44px; }
+}
+
+@media (max-width: 520px) {
+    .entry-row { flex-wrap: wrap; }
+    .timeline li {
+        grid-template-columns: minmax(0, 1fr);
+        padding-left: 28px;
+    }
+    .timeline li::before { left: 5px; }
+    .timeline li::after { left: 0; }
+    .portrait { width: 150px; }
+    .name { font-size: 2rem; }
+    .courses { grid-template-columns: 1fr; gap: 20px; }
+}
