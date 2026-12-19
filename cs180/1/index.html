@@ -16,9 +16,8 @@
 
         <h1>Project 1: Colorizing the Prokudin-Gorskii Photo Collection</h1>
 
-        <p><em>Some of these images are failed attempts! The single-scale aligned photos (JPGs only) are
-            <a href="#single">here</a>. The complete set of multi-scale pyramid aligned photos is at the
-            <a href="#multi">bottom</a>.</em></p>
+        <p><em>Some of these images are fails! The single-scale aligned photos are <a href="#single">here</a>. 
+            The complete set of multi-scale pyramid aligned photos is at the <a href="#multi">bottom</a>.</em></p>
 
         <section class="project-part">
             <h3>Background</h3>
@@ -28,8 +27,8 @@
                 railroads, bridges — and even made the only color portrait of <a href="http://en.wikipedia.org/wiki/Leo_Tolstoy">Leo Tolstoy</a>.
                 His trick was to expose each scene three times onto a glass plate, through red, green, and blue filters.
                 Color prints weren't possible yet, so he dreamed of projecting the images in classrooms across Russia.
-                That never happened: he left the country in 1918, after the revolution, and never came back. His glass
-                plates survived, though. The Library of Congress bought them in 1948 and has since digitized the whole
+                That never happened: he left the country in 1918, after the revolution, and never came back. But his glass
+                plates survived! The Library of Congress bought them in 1948 and has since digitized the whole
                 collection for anyone to explore.</p>
 
             <h3>Overview</h3>
@@ -38,21 +37,21 @@
                 from top to bottom (BGR, not RGB). We split the plate into its three channels, align the red and green
                 channels to the blue one, and stack them into a single RGB image. The Library of Congress has a nice
                 <a href="http://www.loc.gov/exhibits/empire/making.html">write-up</a> of how they built their own color composites.</p>
-            <p>We assume a plain \(x,y\) translation is enough to line the channels up. The catch is size: the
-                full-resolution scans (the .tif files) are huge, so the alignment has to be efficient.</p>
+            <p>We assume a plain \(x,y\) translation is enough to line the channels up. However, the
+                full-resolution scans (TIFs) are huge, so the alignment has to be efficient.</p>
         </section>
 
         <section class="project-part">
             <h3>Single-Scale Alignment</h3>
-            <p>The simplest approach is brute force: try every displacement in a small window (say \([-15,15]\)
-                pixels), score each one with an image-matching metric, and keep the best. One natural metric is the
-                L2 norm, or Euclidean distance, \(\sqrt{\sum{(\text{image1}-\text{image2})^2}}\), summed over all
+            <p>The simplest approach is brute force: try every displacement in a small window, 
+                score each one with an image-matching metric, and keep the best. One natural metric is the
+                L2 norm / Euclidean distance, \(\sqrt{\sum{(\text{image1}-\text{image2})^2}}\), summed over all
                 pixels (lower is better). Another is normalized cross-correlation (NCC): normalize each image to unit
                 length, \(\frac{\text{image1}}{||\text{image1}||}\) and \(\frac{\text{image2}}{||\text{image2}||}\),
                 and take their dot product (higher is better).</p>
 
-            <p>For the naive implementation, I started with the smaller files provided, using cathedral.jpg for testing.
-                The cathedral on the left has no alignment. I then implemented window search: <code>align(base, other)</code>
+            <p>For the naive implementation, I started with the smaller files provided, using the cathedral for testing
+                (the one on the left has no alignment). I then implemented window search: <code>align(base, other)</code>
                 returns the best offset in the range \([-15, 15]\) from shifting <code>other</code> over <code>base</code>.
                 Since my implementation only compares the overlapping area, I defined my metric as the squared L2 norm
                 divided by the number of overlapping pixels. Based on the raw image dimensions, I decided to crop 50 pixels
@@ -66,7 +65,7 @@
 
             <div id="single">
                 <p>After fixing this issue, single-scale alignment was yielding good results on the
-                    JPGs (shown below), but not the TIFs.</p>
+                    JPGs (shown below), but not TIFs.</p>
                 <div class="grid-gallery cols-3">
                     <div class="image-item"><img src="./media/cathedral.jpg" alt="cathedral"><h4>cathedral</h4></div>
                     <div class="image-item"><img src="./media/monastery.jpg" alt="monastery"><h4>monastery</h4></div>
@@ -77,14 +76,7 @@
 
         <section class="project-part">
             <h3>Multi-Scale Pyramid Alignment</h3>
-            <p>Brute force falls apart on the high-resolution scans, where the channels can be off by well over
-                a hundred pixels and the search space grows quadratically with the window. An image pyramid gets
-                around this by representing the image at several scales, each usually half the size of the one
-                below. We find the shift at the coarsest (smallest) level, where searching is cheap, then refine
-                that estimate on the way back down to full resolution. This only works if each level is a faithful
-                downsampled version of the original, so the downsampling has to be done carefully.</p>
-
-            <p>My first attempt at image pyramid was faulty; being a genius, I took the shifts
+            <p>In my first attempt, being a genius, I took the shifts
                 from the smallest version of the image, and directly applied them to the original image.
                 As you can see in the church on the left, that didn't help... So I turned <code>align</code> into a
                 recursive function that downsamples the image by half until it's at most 500 pixels
@@ -116,7 +108,7 @@
             </div>
 
             <p>However, emir got blurrier the more I cropped, so emir is the only TIF image that
-                I still crop by 50. Due to certain disparities in the different color channels, emir
+                I still crop by 50. Due to brightness disparities in the different color channels, emir
                 still isn't aligned perfectly...</p>
             <div class="grid-gallery cols-2 narrow">
                 <div class="image-item"><img src="./media/emir1.jpg" alt="emir, before"><h4>before</h4></div>
@@ -153,17 +145,11 @@
 
         <section class="project-part">
             <h3>Future Bells &amp; Whistles</h3>
-            <p>The automatic results look surprisingly real, but they're still a long way from the hand-restored
-                versions on the LoC website and from professional restorations, each of which takes days of Photoshop
-                work: adjusting levels, removing blemishes, boosting contrast. Could some of that happen without a
-                human in the loop?</p>
-
-            <p>Emir of Bukhara shows where the current approach struggles: its channels genuinely differ in
-                brightness, so matching raw pixel values only gets us so far. A smarter metric, different features,
-                or a better alignment strategy could all help. A few ideas:</p>
+            <p>The automatic results look pretty good, but they're still a long way from the hand-restored
+                versions on the LoC website. A few ideas:</p>
             <ul>
-                <li><strong>Automatic cropping.</strong> Detecting the white, black, or colored borders (or the edge where border meets image) directly, instead of trimming a fixed margin off each side.</li>
-                <li><strong>Automatic contrasting.</strong> Rescaling intensities so the darkest pixel maps to 0 and the brightest to 1 is a safe start; bolder or non-linear mappings could make the images look even better.</li>
+                <li><strong>Automatic cropping.</strong> Detecting the borders directly, instead of trimming a fixed margin off each side.</li>
+                <li><strong>Automatic contrasting.</strong> Rescaling intensities so the darkest pixel maps to 0 and the brightest to 1 is a safe start; other mappings could make the images look even better.</li>
                 <li><strong>Automatic white balance.</strong> This splits into two sub-problems:
                     <ol>
                         <li>figuring out the color of the light source,</li>
@@ -174,7 +160,6 @@
                 <li><strong>Better features.</strong> Aligning on gradients or edges rather than raw intensities, which should be more robust when channels differ in brightness.</li>
                 <li><strong>Better transformations.</strong> Searching over small rotations and scale changes as well as translations. The extra dimensions slow things down, but the coarse-to-fine pyramid keeps the cost manageable.</li>
                 <li><strong>Aligning and processing data from other sources.</strong> Fields like astronomy still capture images one channel at a time, often outside the visible spectrum, and combine them into false-color images. This <a href="http://www.wikihow.com/Process-Your-Own-Colour-Images-from-Hubble-Data">tutorial</a> walks through processing Hubble data, and <a href="http://www.flickr.com/photos/gsfc/7931831962/in/set-72157631408160534">this image</a> of a coronal mass ejection was built from <a href="http://www.nasa.gov/mission_pages/sunearth/news/News090412-filament.html">ultraviolet images</a> taken by the Solar Dynamics Observatory.</li>
-                <li><strong>Custom approaches.</strong> The borders end up with odd colors because the channels don't overlap perfectly. Since the channels tend to agree inside the image but disagree at the edges, that disagreement could be used to decide where to crop.</li>
             </ul>
         </section>
     </div>
