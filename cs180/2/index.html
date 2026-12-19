@@ -17,15 +17,13 @@
         <h1>Project 2: Fun with Filters and Frequencies</h1>
 
         <h2>Part 1: Fun with Filters</h2>
-        <p>Filtering is at the heart of image processing, so we start by getting a feel for 2D convolution.
-            Our first filters are about the simplest edge detectors there are: finite differences in \(x\) and \(y\).
+        <p>Let's start by getting a feel for 2D convolution.
+            Our first filters are simple edge detectors: finite differences in \(x\) and \(y\).
             $$D_x = \begin{bmatrix} 1 & 0 & -1 \end{bmatrix}, \quad
             D_y = \begin{bmatrix} 1 & 0 & -1 \end{bmatrix}^\intercal$$</p>
 
         <section class="project-part">
             <h3>Part 1.1: Convolutions from Scratch!</h3>
-            <p>A quick refresher: convolution slides a flipped kernel over the image and sums the weighted
-                products at each pixel. Below are two zero-padded versions, one with four nested loops and one with two.</p>
             <h5>Convolution with 4 for loops:</h5>
 <pre><code>def convolve_4_loops(im, filter):
     im_x, im_y = im.shape
@@ -59,39 +57,36 @@
             convolution[i][j] = np.sum(im[i:i+filter_x, j:j+filter_y] * flipped)
     return convolution</code></pre>
 
-            <p>Here's the picture I used to compare different implementations of convolution.
-                Each one runs a 9x9 box filter plus \(D_x\) and \(D_y\), timed against
+            <p>Here's the picture I used to compare different implementations, timed against
                 <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.convolve2d.html">scipy.signal.convolve2d</a>.</p>
             <div class="grid-gallery cols-4">
                 <div class="image-item row-span-3"><img src="./media/in/frog.jpg" alt="frog"><h4>original</h4></div>
-                <div class="image-item"><img src="./media/out/part1/frog_box_4_loops.jpg" alt="frog_box_4_loops"><h4>box filter, 4 loops: 16.300199 seconds</h4></div>
-                <div class="image-item"><img src="./media/out/part1/frog_box_2_loops.jpg" alt="frog_box_2_loops"><h4>box filter, 2 loops: 1.900843 seconds</h4></div>
-                <div class="image-item"><img src="./media/out/part1/frog_box_scipy.jpg" alt="frog_box_scipy"><h4>box filter, scipy: 0.795131 seconds</h4></div>
-                <div class="image-item"><img src="./media/out/part1/frog_dx_4_loops.jpg" alt="frog_dx_4_loops"><h4>dx filter, 4 loops: 0.921331 seconds</h4></div>
-                <div class="image-item"><img src="./media/out/part1/frog_dx_2_loops.jpg" alt="frog_dx_2_loops"><h4>dx filter, 2 loops: 1.84066 seconds</h4></div>
-                <div class="image-item"><img src="./media/out/part1/frog_dx_scipy.jpg" alt="frog_dx_scipy"><h4>dx filter, scipy: 0.005497 seconds</h4></div>
-                <div class="image-item"><img src="./media/out/part1/frog_dy_4_loops.jpg" alt="frog_dy_4_loops"><h4>dy filter, 4 loops: 0.983478 seconds</h4></div>
-                <div class="image-item"><img src="./media/out/part1/frog_dy_2_loops.jpg" alt="frog_dy_2_loops"><h4>dy filter, 2 loops: 2.06747 seconds</h4></div>
-                <div class="image-item"><img src="./media/out/part1/frog_dy_scipy.jpg" alt="frog_dy_scipy"><h4>dy filter, scipy: 0.007944 seconds</h4></div>
+                <div class="image-item"><img src="./media/out/part1/frog_box_4_loops.jpg" alt="frog_box_4_loops"><h4>box filter, 4 loops: 16.30 seconds</h4></div>
+                <div class="image-item"><img src="./media/out/part1/frog_box_2_loops.jpg" alt="frog_box_2_loops"><h4>box filter, 2 loops: 1.90 seconds</h4></div>
+                <div class="image-item"><img src="./media/out/part1/frog_box_scipy.jpg" alt="frog_box_scipy"><h4>box filter, scipy: 0.80 seconds</h4></div>
+                <div class="image-item"><img src="./media/out/part1/frog_dx_4_loops.jpg" alt="frog_dx_4_loops"><h4>dx filter, 4 loops: 0.92 seconds</h4></div>
+                <div class="image-item"><img src="./media/out/part1/frog_dx_2_loops.jpg" alt="frog_dx_2_loops"><h4>dx filter, 2 loops: 1.84 seconds</h4></div>
+                <div class="image-item"><img src="./media/out/part1/frog_dx_scipy.jpg" alt="frog_dx_scipy"><h4>dx filter, scipy: 0.01 seconds</h4></div>
+                <div class="image-item"><img src="./media/out/part1/frog_dy_4_loops.jpg" alt="frog_dy_4_loops"><h4>dy filter, 4 loops: 0.98 seconds</h4></div>
+                <div class="image-item"><img src="./media/out/part1/frog_dy_2_loops.jpg" alt="frog_dy_2_loops"><h4>dy filter, 2 loops: 2.07 seconds</h4></div>
+                <div class="image-item"><img src="./media/out/part1/frog_dy_scipy.jpg" alt="frog_dy_scipy"><h4>dy filter, scipy: 0.01 seconds</h4></div>
             </div>
             <p>Although they produced the exact same results, scipy was consistently the fastest.
                 2 loops was faster than 4 loops on the box filter (9x9), but slower on the finite
-                difference filters (1x3, 3x1). Scipy's implementation also allows a lot of flexibility
-                in terms of padding. Setting <code>mode='same'</code> is the behavior we want, but there are other
-                options that vary padding size and values.</p>
+                difference filters (1x3, 3x1). Also, scipy has a lot of flexibility
+                in terms of padding. We used <code>mode='same'</code> to get zero padding.</p>
         </section>
 
         <section class="project-part">
             <h3>Part 1.2: Finite Difference Operator</h3>
-            <p>Convolving the cameraman with \(D_x\) and \(D_y\) gives his partial derivatives, which combine into the
-                gradient magnitude \(\sqrt{I_x^2 + I_y^2}\). Thresholding that produces a binary edge map; the art is in
-                choosing a cutoff that keeps the real edges and throws away the noise.</p>
+            <p>Convolving with \(D_x\) and \(D_y\) gives partial derivatives, which combine into the
+                gradient magnitude \(\sqrt{I_x^2 + I_y^2}\). Thresholding that produces a binary edge map.</p>
             <div class="grid-gallery cols-5">
                 <div class="image-item"><img src="./media/in/cameraman.png" alt="cameraman"><h4>cameraman</h4></div>
-                <div class="image-item"><img src="./media/out/part1/cm_dx.jpg" alt="cm_dx"><h4>cameraman dx</h4></div>
-                <div class="image-item"><img src="./media/out/part1/cm_dy.jpg" alt="cm_dy"><h4>cameraman dy</h4></div>
-                <div class="image-item"><img src="./media/out/part1/cm_d_grad_mag.jpg" alt="cm_d_grad_mag"><h4>cameraman gradient magnitude</h4></div>
-                <div class="image-item"><img src="./media/out/part1/cm_d_edge.jpg" alt="cm_d_edge"><h4>cameraman edges</h4></div>
+                <div class="image-item"><img src="./media/out/part1/cm_dx.jpg" alt="cm_dx"><h4>dx</h4></div>
+                <div class="image-item"><img src="./media/out/part1/cm_dy.jpg" alt="cm_dy"><h4>dy</h4></div>
+                <div class="image-item"><img src="./media/out/part1/cm_d_grad_mag.jpg" alt="cm_d_grad_mag"><h4>gradient magnitude</h4></div>
+                <div class="image-item"><img src="./media/out/part1/cm_d_edge.jpg" alt="cm_d_edge"><h4>edges</h4></div>
             </div>
             <p>I started with the threshold as 0.5, which was too high, so barely
                 any edges were detected. So I worked my way down to 0.25, which balanced well between
@@ -104,15 +99,14 @@
             <p>Raw finite differences amplify noise, so we smooth the image with a Gaussian \(G\) first and then repeat
                 the steps above. (A 2D Gaussian is just the outer product of a 1D one, such as the output of
                 <code>cv2.getGaussianKernel</code>, with itself.) Since convolution is associative,
-                \((I * G) * D_x = I * (G * D_x)\), so we can fold both steps into a single derivative of Gaussian (DoG)
-                filter and convolve only once.</p>
+                \((I * G) * D_x = I * (G * D_x)\), we can fold both steps into a single derivative of Gaussian (DoG) filter.</p>
             <div class="grid-gallery cols-5">
-                <div class="image-item row-span-2"><img src="./media/out/part1/cm_g.jpg" alt="cm_g"><h4>smoothed cameraman</h4></div>
-                <div class="image-item"><img src="./media/out/part1/cm_g_dx.jpg" alt="cm_g_dx"><h4>smoothed cameraman dx</h4></div>
-                <div class="image-item"><img src="./media/out/part1/cm_g_dy.jpg" alt="cm_g_dy"><h4>smoothed cameraman dy</h4></div>
-                <div class="image-item"><img src="./media/out/part1/cm_g_d_grad_mag.jpg" alt="cm_g_d_grad_mag"><h4>smoothed cameraman gradient magnitude</h4></div>
-                <div class="image-item"><img src="./media/out/part1/cm_g_d_edge.jpg" alt="cm_g_d_edge"><h4>smoothed cameraman edges</h4></div>
-                <div class="image-item"><img src="./media/out/part1/cm_gdx.jpg" alt="cm_gdx"><h4>DoG dx</h4></div>
+                <div class="image-item"><img src="./media/out/part1/cm_g.jpg" alt="cm_g"><h4>smooth</h4></div>
+                <div class="image-item"><img src="./media/out/part1/cm_g_dx.jpg" alt="cm_g_dx"><h4>smooth dx</h4></div>
+                <div class="image-item"><img src="./media/out/part1/cm_g_dy.jpg" alt="cm_g_dy"><h4>smooth dy</h4></div>
+                <div class="image-item"><img src="./media/out/part1/cm_g_d_grad_mag.jpg" alt="cm_g_d_grad_mag"><h4>smooth gradient magnitude</h4></div>
+                <div class="image-item"><img src="./media/out/part1/cm_g_d_edge.jpg" alt="cm_g_d_edge"><h4>smooth edges</h4></div>
+                <div class="image-item col-start-2"><img src="./media/out/part1/cm_gdx.jpg" alt="cm_gdx"><h4>DoG dx</h4></div>
                 <div class="image-item"><img src="./media/out/part1/cm_gdy.jpg" alt="cm_gdy"><h4>DoG dy</h4></div>
                 <div class="image-item"><img src="./media/out/part1/cm_gd_grad_mag.jpg" alt="cm_gd_grad_mag"><h4>DoG gradient magnitude</h4></div>
                 <div class="image-item"><img src="./media/out/part1/cm_gd_edge.jpg" alt="cm_gd_edge"><h4>DoG edges</h4></div>
@@ -121,7 +115,7 @@
                 the second row uses the filters convolved with each other. We see that they produce the same results.
                 Because of the smoothing, we can decrease the threshold (I settled on 0.1) to capture more edges without
                 having to worry about noise. This yields better edge detection (the outline of the cameraman and camera
-                are clearer, we can see more of the background buildings, and noise doesn't increase)!</p>
+                are clearer, and we can see more of the background buildings)!</p>
         </section>
 
         <section class="project-part">
@@ -187,19 +181,19 @@
             <p>In practice, we low-pass one image with a Gaussian, high-pass the other by subtracting its own Gaussian blur
                 (an impulse-minus-Gaussian filter), and sum the two. Getting each filter's
                 <a href="http://en.wikipedia.org/wiki/Cutoff_frequency">cutoff frequency</a> right takes some trial and error.</p>
-            <div class="grid-gallery cols-3">
-                <div class="image-item"><img src="./media/in/derek.jpg" alt="derek" width=30%><h4>derek</h4></div>
-                <div class="image-item"><img src="./media/in/nutmeg.jpg" alt="nutmeg" width=30%><h4>nutmeg</h4></div>
-                <div class="image-item"><img src="./media/out/part2/cat_man.jpg" alt="cat_man" width=30%><h4>cat man</h4></div>
-                <div class="image-item"><img src="./media/in/oski.jpg" alt="oski" width=30%><h4>oski</h4></div>
-                <div class="image-item"><img src="./media/in/pancake.jpg" alt="pancake" width=30%><h4>pancake</h4></div>
-                <div class="image-item"><img src="./media/out/part2/pancake_oski.jpg" alt="pancake_oski" width=30%><h4>pancake oski</h4></div>
-                <div class="image-item"><img src="./media/in/deer.jpg" alt="deer" width=30%><h4>deer</h4></div>
-                <div class="image-item"><img src="./media/in/qilin.jpg" alt="qilin" width=30%><h4>qilin</h4></div>
-                <div class="image-item"><img src="./media/out/part2/fantastic_deer.jpg" alt="fantastic_deer" width=30%><h4>fantastic deer</h4></div>
-                <div class="image-item"><img src="./media/in/2024.jpg" alt="2024" width=30%><h4>paris 2024</h4></div>
-                <div class="image-item"><img src="./media/in/2008.jpg" alt="2008" width=30%><h4>beijing 2008</h4></div>
-                <div class="image-item"><img src="./media/out/part2/safp.jpg" alt="safp" width=30%><h4>shelly-ann fraser-pryce</h4></div>
+            <div class="grid-gallery cols-3 uniform">
+                <div class="image-item"><img src="./media/in/derek.jpg" alt="derek"><h4>derek</h4></div>
+                <div class="image-item"><img src="./media/in/nutmeg.jpg" alt="nutmeg"><h4>nutmeg</h4></div>
+                <div class="image-item"><img src="./media/out/part2/cat_man.jpg" alt="cat_man"><h4>cat man</h4></div>
+                <div class="image-item"><img src="./media/in/oski.jpg" alt="oski"><h4>oski</h4></div>
+                <div class="image-item"><img src="./media/in/pancake.jpg" alt="pancake"><h4>pancake</h4></div>
+                <div class="image-item"><img src="./media/out/part2/pancake_oski.jpg" alt="pancake_oski"><h4>pancake oski</h4></div>
+                <div class="image-item"><img src="./media/in/deer.jpg" alt="deer"><h4>deer</h4></div>
+                <div class="image-item"><img src="./media/in/qilin.jpg" alt="qilin"><h4>qilin</h4></div>
+                <div class="image-item"><img src="./media/out/part2/fantastic_deer.jpg" alt="fantastic_deer"><h4>fantastic deer</h4></div>
+                <div class="image-item"><img src="./media/in/2024.jpg" alt="2024"><h4>paris 2024</h4></div>
+                <div class="image-item"><img src="./media/in/2008.jpg" alt="2008"><h4>beijing 2008</h4></div>
+                <div class="image-item"><img src="./media/out/part2/safp.jpg" alt="safp"><h4>shelly-ann fraser-pryce</h4></div>
             </div>
 
             <p>Here is the full process and frequency analysis for pancake Oski, starting from the original images above.

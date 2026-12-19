@@ -57,7 +57,7 @@ h2.part-heading {
 }
 
 h3 {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     color: var(--primary-color);
     margin: 0 0 10px;
 }
@@ -69,14 +69,14 @@ h4 {
     font-family: var(--serif);
     font-weight: 400;
     font-style: italic;
-    font-size: 0.9rem;
+    font-size: 0.75rem;
     color: var(--muted-color);
     text-align: center;
     margin: 5px 0 0;
 }
 
 h5 {
-    font-size: 0.9rem;
+    font-size: 0.75rem;
     color: var(--heading-color);
     margin: 20px 0 5px;
 }
@@ -161,12 +161,25 @@ img {
 .cols-5 { --cols: 5; }
 .cols-6 { --cols: 6; }
 
+/* Uniform grids: every image fills its column and shares one aspect ratio
+   (default square; override with --ratio), cropping slightly if needed */
+.grid-gallery.uniform { justify-items: stretch; }
+.grid-gallery.uniform .image-item { width: 100%; }
+.grid-gallery.uniform img {
+    width: 100%;
+    aspect-ratio: var(--ratio, 1);
+    object-fit: cover;
+}
+
 /* Narrow grids for small side-by-side comparisons */
 .grid-gallery.narrow { max-width: 560px; margin-left: auto; margin-right: auto; }
 
 /* An item that sits in its own column beside a grid of results */
 .row-span-2 { grid-row: span 2; align-self: center; }
 .row-span-3 { grid-row: span 3; align-self: center; }
+
+/* Start an item in the second column, leaving the first cell of its row empty */
+.col-start-2 { grid-column-start: 2; }
 
 .pixelated { image-rendering: pixelated; }
 
