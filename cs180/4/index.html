@@ -160,7 +160,7 @@
                 <div class="image-item"><img src="./media/out/part1/fox_10_256_500.jpg" alt="fox_10_256_500"><h4>iter 500</h4></div>
                 <div class="image-item"><img src="./media/out/part1/fox_10_256_final.jpg" alt="fox_10_256_final"><h4>final result</h4></div>
             </div>
-            <div class="grid-gallery cols-2">
+            <div class="grid-gallery cols-2" style="--ratio: 1.266">
                 <div class="image-item"><img src="./media/out/part1/fox_loss.png" alt="fox_loss"><h4>training loss</h4></div>
                 <div class="image-item"><img src="./media/out/part1/fox_psnr.png" alt="fox_psnr"><h4>PSNR</h4></div>
             </div>
@@ -174,7 +174,7 @@
                 <div class="image-item"><img src="./media/out/part1/flytrap_10_256_500.jpg" alt="flytrap_10_256_500"><h4>iter 500</h4></div>
                 <div class="image-item"><img src="./media/out/part1/flytrap_10_256_final.jpg" alt="flytrap_10_256_final"><h4>final result</h4></div>
             </div>
-            <div class="grid-gallery cols-2">
+            <div class="grid-gallery cols-2" style="--ratio: 1.237">
                 <div class="image-item"><img src="./media/out/part1/flytrap_loss.png" alt="flytrap_loss"><h4>training loss</h4></div>
                 <div class="image-item"><img src="./media/out/part1/flytrap_psnr.png" alt="flytrap_psnr"><h4>PSNR</h4></div>
             </div>
@@ -223,20 +223,20 @@
             <p>The finished dataloader returns ray origins, ray directions, and target colors for a random batch of pixels across all views. Drawing the cameras,
                 rays, and sample points together in Viser is the best way to catch bugs, and rays drawn from a single camera should all stay inside its frustum.</p>
             <h5>Visualizing 100 ray batches and spatial evaluation points sampled across all perspectives:</h5>
-            <div class="grid-gallery cols-2">
+            <div class="grid-gallery cols-2" style="--ratio: 1">
                 <img src="./media/out/viser/sampleall_0.png" alt="Global Sample 0">
                 <img src="./media/out/viser/sampleall_1.png" alt="Global Sample 1">
             </div>
             <h4>100 sampled rays and points</h4>
 
             <h5>Visualizing 100 ray batches targeted within a single static camera frame:</h5>
-            <div class="grid-gallery cols-2">
+            <div class="grid-gallery cols-2" style="--ratio: 1">
                 <div class="image-item"><img src="./media/out/viser/sampleone_0.png" alt="Single Image Sample 0"><h4>Single Frame Rays View A</h4></div>
                 <div class="image-item"><img src="./media/out/viser/sampleone_1.png" alt="Single Image Sample 1"><h4>Single Frame Rays View B</h4></div>
             </div>
 
             <h5>Visualizing 100 ray batches confined to the top-left quadrant region of an image:</h5>
-            <div class="grid-gallery cols-2">
+            <div class="grid-gallery cols-2" style="--ratio: 1">
                 <div class="image-item"><img src="./media/out/viser/sampletopleft_0.png" alt="Top Left Sample 0"><h4>Top-Left Focused View A</h4></div>
                 <div class="image-item"><img src="./media/out/viser/sampletopleft_1.png" alt="Top Left Sample 1"><h4>Top-Left Focused View B</h4></div>
             </div>
@@ -280,7 +280,7 @@
             </div>
 
             <h5>Lego Outputs and Synthesized Volumetric Orbit:</h5>
-            <div class="grid-gallery cols-2">
+            <div class="grid-gallery cols-2" style="--ratio: 1">
                 <div class="image-item"><img src="./media/out/lego/lego_psnr_val.png" alt="Lego Validation PSNR"><h4>Validation PSNR Track</h4></div>
                 <div class="image-item"><img src="./media/out/lego/lego.gif" alt="Lego Spherical Flythrough Orbit"><h4>Spherical Orbit Rendering</h4></div>
             </div>
@@ -306,7 +306,7 @@
             </div>
 
             <h5>Panda Dataset Training Metrics and 360° View Synthesis:</h5>
-            <div class="grid-gallery cols-2">
+            <div class="grid-gallery cols-2" style="--ratio: 1">
                 <div class="image-item"><img src="./media/out/lego/lego_loss.png" alt="Panda Object Training Loss Curve"><h4>Optimization Loss Curve</h4></div>
                 <div class="image-item"><img src="./media/panda.gif" alt="Panda Object Volumetric Orbit Animation"><h4>Spherical Orbit Rendering</h4></div>
             </div>

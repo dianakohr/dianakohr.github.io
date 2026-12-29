@@ -58,7 +58,7 @@
                 off each edge (to ensure the image contents, not the borders, were being matched). After implementing all
                 this, I did a test run and realized that I completely forgot to track the best offset, so I always ended up
                 shifting by \((-15, 15)\). That's where the cathedral on the right comes from :P</p>
-            <div class="grid-gallery cols-2 narrow">
+            <div class="grid-gallery cols-2 match-3">
                 <div class="image-item"><img src="./media/cathedral1.jpg" alt="cathedral, no alignment"><h4>no alignment</h4></div>
                 <div class="image-item"><img src="./media/cathedral2.jpg" alt="cathedral, buggy alignment"><h4>forgot to track the best offset</h4></div>
             </div>
@@ -66,7 +66,7 @@
             <div id="single">
                 <p>After fixing this issue, single-scale alignment was yielding good results on the
                     JPGs (shown below), but not TIFs.</p>
-                <div class="grid-gallery cols-3">
+                <div class="grid-gallery cols-3 uniform" style="--ratio: 1.15">
                     <div class="image-item"><img src="./media/cathedral.jpg" alt="cathedral"><h4>cathedral</h4></div>
                     <div class="image-item"><img src="./media/monastery.jpg" alt="monastery"><h4>monastery</h4></div>
                     <div class="image-item"><img src="./media/tobolsk.jpg" alt="tobolsk"><h4>tobolsk</h4></div>
@@ -87,7 +87,7 @@
                 <li>and we search a small window \([-1, 1]\) around it to make use of the higher resolution.</li>
             </ol>
             <p>The church on the right is the result of this fix.</p>
-            <div class="grid-gallery cols-2 narrow">
+            <div class="grid-gallery cols-2 match-3">
                 <div class="image-item"><img src="./media/church1.jpg" alt="church, faulty pyramid"><h4>before</h4></div>
                 <div class="image-item"><img src="./media/church.jpg" alt="church"><h4>after</h4></div>
             </div>
@@ -95,14 +95,14 @@
             <p>Doing adjustments at each scale of the image worked for most images, but some were still
                 blurry, so I had to troubleshoot them individually. I expanded the search window to \([-30, 30]\)
                 to fix melons, for example.</p>
-            <div class="grid-gallery cols-2 narrow">
+            <div class="grid-gallery cols-2 match-3">
                 <div class="image-item"><img src="./media/melons1.jpg" alt="melons, before"><h4>before</h4></div>
                 <div class="image-item"><img src="./media/melons.jpg" alt="melons"><h4>after</h4></div>
             </div>
 
             <p>I also noticed that I wasn't cropping the edges of the TIF images enough.
                 Increasing the border size from 50 (JPG) to 300 (TIF) worked, as seen in lastochikino.</p>
-            <div class="grid-gallery cols-2 narrow">
+            <div class="grid-gallery cols-2 match-3">
                 <div class="image-item"><img src="./media/lastochikino1.jpg" alt="lastochikino, before"><h4>before</h4></div>
                 <div class="image-item"><img src="./media/lastochikino.jpg" alt="lastochikino"><h4>after</h4></div>
             </div>
@@ -110,7 +110,7 @@
             <p>However, emir got blurrier the more I cropped, so emir is the only TIF image that
                 I still crop by 50. Due to brightness disparities in the different color channels, emir
                 still isn't aligned perfectly...</p>
-            <div class="grid-gallery cols-2 narrow">
+            <div class="grid-gallery cols-2 match-3">
                 <div class="image-item"><img src="./media/emir1.jpg" alt="emir, before"><h4>before</h4></div>
                 <div class="image-item"><img src="./media/emir.jpg" alt="emir"><h4>after</h4></div>
             </div>

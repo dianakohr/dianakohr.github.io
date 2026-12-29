@@ -1,5 +1,6 @@
 /* Shared styles for the CS 180 portfolio */
 :root {
+    --max-row-h: 350px;
     --primary-color: #007BFF;
     --primary-dark: #0056b3;
     --background-color: #f0f4f8;
@@ -160,6 +161,7 @@ img {
 .cols-4 { --cols: 4; }
 .cols-5 { --cols: 5; }
 .cols-6 { --cols: 6; }
+.cols-8 { --cols: 8; }
 
 /* Uniform grids: every image fills its column and shares one aspect ratio
    (default square; override with --ratio), cropping slightly if needed */
@@ -172,7 +174,20 @@ img {
 }
 
 /* Narrow grids for small side-by-side comparisons */
-.grid-gallery.narrow { max-width: 560px; margin-left: auto; margin-right: auto; }
+/* Rows of one or two images fill the page width unless that would make them taller
+   than --max-row-h; then they shrink (centered) so the row is exactly that tall.
+   Set --ratio (width/height of the row's tallest image) on each such grid. */
+.grid-gallery.cols-1,
+.grid-gallery.cols-2 {
+    max-width: min(100%, calc(var(--cols) * var(--max-row-h) * var(--ratio, 1) + (var(--cols) - 1) * 15px));
+    margin-left: auto;
+    margin-right: auto;
+}
+/* A 1- or 2-image row whose columns line up with a full-width 3-image row:
+   2 x (100% - 2 gaps) / 3 + 1 gap */
+.grid-gallery.match-3 { max-width: calc(200% / 3 - 5px); }
+.grid-gallery.cols-1 { justify-items: stretch; }
+.grid-gallery.cols-1 img { width: 100%; }
 
 /* An item that sits in its own column beside a grid of results */
 .row-span-2 { grid-row: span 2; align-self: center; }
