@@ -218,15 +218,36 @@ b =
             <p>Even after the ratio test, some matches are wrong, and least squares is easily dragged off course by them. RANSAC handles this: we repeatedly pick
                 4 random matches, compute the exact homography they define, and count how many other matches agree with it to within a small error. After many
                 rounds, we keep the largest set of agreeing matches (the inliers), refit \(H\) to all of them with least squares, and build the mosaic the same way as in Part A.</p>
-            <div class="grid-gallery cols-2 uniform" style="--ratio: 0.85">
-                <div class="image-item" style="--ratio: 0.85"><img src="./media/out/A/rose_mosaic_blend.jpg" alt="rose_mosaic_blend"><h4>manual</h4></div>
-                <div class="image-item" style="--ratio: 0.85"><img src="./media/out/B/rose_mosaic_auto.jpg" alt="rose_mosaic_auto"><h4>autostitched</h4></div>
-                <img style="--ratio: 1.41" src="./media/out/A/bay_mosaic_blend.jpg" alt="bay_mosaic_blend">
-                <img style="--ratio: 1.41" src="./media/out/B/bay_mosaic_auto.jpg" alt="bay_mosaic_auto">
-                <img style="--ratio: 1.15" src="./media/out/A/picnic_mosaic_blend.jpg" alt="picnic_mosaic_blend">
-                <img style="--ratio: 1.15" src="./media/out/B/picnic_mosaic_auto.jpg" alt="picnic_mosaic_auto">
+            <div class="compare-gallery" aria-roledescription="carousel" aria-label="Manual vs autostitched mosaics">
+                <div class="cg-viewport">
+                    <div class="cg-track">
+                        <div class="cg-slide" data-title="rose garden">
+                            <div class="grid-gallery cols-2 uniform" style="--ratio: 0.85">
+                                <div class="image-item"><img src="./media/out/A/rose_mosaic_blend.jpg" alt="rose_mosaic_blend"><h4>manual</h4></div>
+                                <div class="image-item"><img src="./media/out/B/rose_mosaic_auto.jpg" alt="rose_mosaic_auto"><h4>autostitched</h4></div>
+                            </div>
+                        </div>
+                        <div class="cg-slide" data-title="bay">
+                            <div class="grid-gallery cols-2 uniform" style="--ratio: 1.41">
+                                <div class="image-item"><img src="./media/out/A/bay_mosaic_blend.jpg" alt="bay_mosaic_blend"><h4>manual</h4></div>
+                                <div class="image-item"><img src="./media/out/B/bay_mosaic_auto.jpg" alt="bay_mosaic_auto"><h4>autostitched</h4></div>
+                            </div>
+                        </div>
+                        <div class="cg-slide" data-title="picnic tables">
+                            <div class="grid-gallery cols-2 uniform" style="--ratio: 1.15">
+                                <div class="image-item"><img src="./media/out/A/picnic_mosaic_blend.jpg" alt="picnic_mosaic_blend"><h4>manual</h4></div>
+                                <div class="image-item"><img src="./media/out/B/picnic_mosaic_auto.jpg" alt="picnic_mosaic_auto"><h4>autostitched</h4></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="cg-controls">
+                    <button type="button" class="cg-btn cg-prev" aria-label="Previous example">&larr;</button>
+                    <span class="cg-label" aria-live="polite"></span>
+                    <button type="button" class="cg-btn cg-next" aria-label="Next example">&rarr;</button>
+                </div>
             </div>
-            <p>Overall, 4-point RANSAC was able to match the images quite well! The only obvious visible difference is in the bay mosaic (second row), where the computed homography
+            <p>Overall, 4-point RANSAC was able to match the images quite well! The only obvious visible difference is in the bay mosaic (second example), where the computed homography
                 led to a small, slightly blurry wedge above the sun. Other than that, you can see the differences in the black shapes on the borders, although the blended images
                 still look (more or less) seamless.</p>
         </section>
@@ -240,5 +261,6 @@ b =
             </ul>
         </section>
     </div>
+    <script src="../compare-gallery.js"></script>
 </body>
 </html>

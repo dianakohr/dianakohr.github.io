@@ -198,6 +198,31 @@ img {
 
 .pixelated { image-rendering: pixelated; }
 
+/* Slide gallery: arrows move between slides, each holding its own grid */
+.compare-gallery { margin: 20px 0; }
+.cg-viewport { overflow: hidden; touch-action: pan-y; }
+.cg-track { display: flex; align-items: flex-start; transition: transform 0.4s ease; }
+.cg-slide { flex: 0 0 100%; min-width: 0; }
+.cg-slide .grid-gallery { margin-top: 0; margin-bottom: 0; }
+.cg-slide img { user-select: none; -webkit-user-drag: none; }
+.cg-controls { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 10px; }
+.cg-label { font-family: var(--mono); font-size: 0.85rem; color: var(--muted-color); min-width: 12ch; text-align: center; }
+.cg-btn {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--primary-color);
+    background: none;
+    border: 1px solid var(--primary-color);
+    border-radius: 4px;
+    padding: 5px 10px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+.cg-btn:hover, .cg-btn:focus-visible { background-color: rgba(0, 123, 255, 0.1); }
+@media (prefers-reduced-motion: reduce) {
+    .cg-track { transition: none; }
+}
+
 /* Navigation */
 .back-link {
     display: inline-block;
