@@ -74,7 +74,10 @@
             <p>Although they produced the exact same results, scipy was consistently the fastest.
                 2 loops was faster than 4 loops on the box filter (9x9), but slower on the finite
                 difference filters (1x3, 3x1). Also, scipy has a lot of flexibility
-                in terms of padding. We used <code>mode='same'</code> to get zero padding.</p>
+                in terms of padding. Using <code>mode='same'</code> preserves the input shape. The default 
+                <code>boundary='fill'</code> uses zero padding, which we want here. In the later parts of the
+                project, we use <code>boundary='symm'</code> to reflect values across the boundary, which
+                prevents black edge artifacts.</p>
         </section>
 
         <section class="project-part">
@@ -99,7 +102,7 @@
             <p>Raw finite differences amplify noise, so we smooth the image with a Gaussian \(G\) first and then repeat
                 the steps above. (A 2D Gaussian is just the outer product of a 1D one, such as the output of
                 <code>cv2.getGaussianKernel</code>, with itself.) Since convolution is associative,
-                \((I * G) * D_x = I * (G * D_x)\), we can fold both steps into a single derivative of Gaussian (DoG) filter.</p>
+                \((I * G) * D = I * (G * D)\), we can fold both steps into a single derivative of Gaussian (DoG) filter.</p>
             <div class="grid-gallery cols-5">
                 <div class="image-item"><img src="./media/out/part1/cm_g.jpg" alt="cm_g"><h4>smooth</h4></div>
                 <div class="image-item"><img src="./media/out/part1/cm_g_dx.jpg" alt="cm_g_dx"><h4>smooth dx</h4></div>
@@ -129,15 +132,10 @@
 
         <section class="project-part">
             <h3>Part 2.1: Image "Sharpening"</h3>
-            <p>A Gaussian is a low-pass filter, so subtracting a blurred copy from the original leaves only the high
-                frequencies: the edges and fine detail. Images look crisper when those frequencies are stronger, so we
-                boost them by adding some back in:
-                $$I_{\text{sharp}} = I + \alpha\,(I - I * G)$$
-                Because every step is linear, this collapses into one convolution with the unsharp mask filter
-                \((1+\alpha)e - \alpha G\), where \(e\) is the unit impulse.</p>
             <p>Apart from the provided Taj image, I tried sharpening a blurry picture of a panda (the glass was foggy).
                 We start by blurring the image; when we subtract this from the original, we get a high frequency version
-                that essentially captures details. To sharpen the image, we add the high frequency details to the original.</p>
+                that essentially captures details. To sharpen the image, we add the high frequency details to the original.
+                $$I_{\text{sharp}} = I + \alpha\,(I - G)$$</p>
             <div class="grid-gallery cols-4">
                 <div class="image-item"><img src="./media/in/taj.jpg" alt="taj"><h4>taj original</h4></div>
                 <div class="image-item"><img src="./media/out/part2/taj_g.jpg" alt="taj_g"><h4>taj gaussian</h4></div>
@@ -164,7 +162,7 @@
             </div>
             <p>Although I wasn't able to recapture all the detail in the original image,
                 the sharpened versions are noticeably better than the blurred version. The edges are defined enough,
-                but the coloring is slightly off, which probably has something to do with how I normalize. Notice
+                but the coloring is slightly off, which probably has something to do with  normalization. Notice
                 that for larger α values, the image gets sharper (because α corresponds to how much high frequency
                 you're adding), but the color deviates more (becomes more gray).</p>
         </section>
@@ -174,12 +172,8 @@
             <p><a href="https://en.wikipedia.org/wiki/Hybrid_image">Hybrid images</a>, introduced by Oliva, Torralba, and
                 Schyns in their 2006 SIGGRAPH
                 <a href="https://web.archive.org/web/20070315210101/http://cvcl.mit.edu/hybrid/OlivaTorralb_Hybrid_Siggraph06.pdf">paper</a>,
-                look like one thing up close and something else from across the room. The trick is that fine detail dominates
-                what we see when we can resolve it, but from far away only the smooth, low-frequency content survives. Pair
-                the high frequencies of one picture with the low frequencies of another, and which one you see depends on
-                where you stand.</p>
-            <p>In practice, we low-pass one image with a Gaussian, high-pass the other by subtracting its own Gaussian blur
-                (an impulse-minus-Gaussian filter), and sum the two. Getting each filter's
+                look like one thing up close and something else from across the room. We low-pass one image with a Gaussian, high-pass the other 
+                by subtracting its own Gaussian blur (an impulse-minus-Gaussian filter), and sum the two. Getting each filter's
                 <a href="http://en.wikipedia.org/wiki/Cutoff_frequency">cutoff frequency</a> right takes some trial and error.</p>
             <div class="grid-gallery cols-3 uniform">
                 <div class="image-item"><img src="./media/in/derek.jpg" alt="derek"><h4>derek</h4></div>
@@ -197,19 +191,19 @@
             </div>
 
             <p>Here is the full process and frequency analysis for pancake Oski, starting from the original images above.
-                The images are aligned first, since how well their features line up shapes how we perceive the result.
-                Each step has a corresponding FFT. These plots show the log magnitude of the centered 2D Fourier transform,
+                The images are aligned first (how well their features line up shapes how we perceive the result).
+                Each step has a corresponding FFT: 
                 <code>np.log(np.abs(np.fft.fftshift(np.fft.fft2(gray_image))))</code>. My frequency cutoffs
-                were σ=4 for Oski, and σ=12 for the pancake. I found these cutoffs made the pancake sharp enough up close,
+                were σ=4 for Oski and σ=12 for the pancake. I found these cutoffs made the pancake sharp enough up close
                 and Oski obvious enough from a distance, without overpowering each other.</p>
             <div class="grid-gallery cols-5">
                 <div class="image-item"><img src="./media/out/part2/oski_aligned.jpg" alt="oski_aligned"><h4>oski aligned</h4></div>
                 <div class="image-item"><img src="./media/out/part2/pancake_aligned.jpg" alt="pancake_aligned"><h4>pancake aligned</h4></div>
                 <div class="image-item"><img src="./media/out/part2/oski_low_pass.jpg" alt="oski_low_pass"><h4>oski low pass</h4></div>
                 <div class="image-item"><img src="./media/out/part2/pancake_high_pass.jpg" alt="pancake_high_pass"><h4>pancake high pass</h4></div>
-                <div class="image-item"><img src="./media/out/part2/pancake_oski_uncropped.jpg" alt="pancake_oski_uncropped"><h4>pancake oski hybrid</h4></div>
-                <div class="image-item"><img src="./media/out/part2/oski_fft.jpg" alt="oski_fft"><h4>oski fft</h4></div>
-                <div class="image-item"><img src="./media/out/part2/pancake_fft.jpg" alt="pancake_fft"><h4>pancake fft</h4></div>
+                <div class="image-item"><img src="./media/out/part2/pancake_oski.jpg" alt="pancake_oski"><h4>pancake oski hybrid</h4></div>
+                <div class="image-item"><img src="./media/out/part2/oski_fft.jpg" alt="oski_fft"><h4>oski aligned fft</h4></div>
+                <div class="image-item"><img src="./media/out/part2/pancake_fft.jpg" alt="pancake_fft"><h4>pancake aligned fft</h4></div>
                 <div class="image-item"><img src="./media/out/part2/oski_low_fft.jpg" alt="oski_low_fft"><h4>oski low pass fft</h4></div>
                 <div class="image-item"><img src="./media/out/part2/pancake_high_fft.jpg" alt="pancake_high_fft"><h4>pancake high pass fft</h4></div>
                 <div class="image-item"><img src="./media/out/part2/hybrid_fft.jpg" alt="hybrid_fft"><h4>pancake oski hybrid fft</h4></div>
@@ -231,17 +225,15 @@
             <p>There are two steps:</p>
             <ol>
                 <li>build and visualize Gaussian and Laplacian stacks,</li>
-                <li>use those stacks to blend images, with some creative results.</li>
+                <li>and use those stacks to blend images.</li>
             </ol>
         </section>
 
         <section class="project-part">
             <h3>Part 2.3: Gaussian and Laplacian Stacks</h3>
-            <p>A stack is a pyramid without the downsampling. Each Gaussian level is the previous one blurred again, so
-                every image stays full size (a grayscale stack fits neatly in one 3D array) while still capturing
-                progressively coarser scales, much like a pyramid that halves at each level. The Laplacian stack stores the
-                differences between neighboring Gaussian levels, \(L_i = G_i - G_{i+1}\), plus the final Gaussian level, so
-                the whole stack sums back to the original image.</p>
+            <p>A stack is a pyramid without the downsampling. In my implementation, each Gaussian level is the previous one blurred again, so
+                every image stays full size. The Laplacian stack stores the
+                differences between the original image and each Gaussian level.</p>
             <h5>Apple Gaussian stack:</h5>
             <div class="grid-gallery cols-5">
                 <img src="./media/out/part2/apple_ga_0.jpg" alt="apple_ga_0">
@@ -279,10 +271,10 @@
         <section class="project-part">
             <h3>Part 2.4: Multiresolution Blending (aka the oraple!)</h3>
             <p>Blending is guided by a mask, which gets its own Gaussian stack alongside the Laplacian stacks of the two
-                images. Each level is combined as
+                images. Each level is combined as:
                 $$L^{\text{blend}}_i = G^{\text{mask}}_i\,L^A_i + \left(1 - G^{\text{mask}}_i\right) L^B_i$$
-                and summing the levels gives the final image. Since the mask gets blurrier at each level, the transition
-                widens for coarse features and stays tight for fine ones. For a straight seam, the mask is just a step function.</p>
+                I average the resulting Laplacian stack to get the details. At the end, mask and add the most blurred image 
+                from each Gaussian stack as the background.</p>
             <h5>The oraple:</h5>
             <div class="grid-gallery cols-4">
                 <img src="./media/out/part2/apple_l_0.jpg" alt="apple_l_0">
@@ -330,9 +322,9 @@
             </div>
 
             <p><strong>Final takeaways:</strong>
-                This was a very enjoyable (though slightly tedious) project! I learned that manipulating
-                images often has a solid mathematical foundation, which makes it less scary. Also, working with color is tricky,
-                and it seems like normalization is important to get the color scheme you want.</p>
+                This was a very enjoyable (though time-consuming) project! I learned that image manipulation
+                is based in math, which makes it less scary. Also, working with color is tricky; 
+                normalization is important to get the color scheme you want.</p>
         </section>
     </div>
 </body>
