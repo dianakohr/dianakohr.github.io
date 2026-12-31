@@ -201,7 +201,7 @@ img {
 /* Slide gallery: arrows move between slides, each holding its own grid */
 .compare-gallery { margin: 20px 0; }
 .cg-viewport { overflow: hidden; touch-action: pan-y; }
-.cg-track { display: flex; align-items: flex-start; transition: transform 0.4s ease; }
+.cg-track { display: flex; align-items: center; transition: transform 0.4s ease; }
 .cg-slide { flex: 0 0 100%; min-width: 0; }
 .cg-slide .grid-gallery { margin-top: 0; margin-bottom: 0; }
 .cg-slide img { user-select: none; -webkit-user-drag: none; }
@@ -219,9 +219,27 @@ img {
     transition: background-color 0.2s;
 }
 .cg-btn:hover, .cg-btn:focus-visible { background-color: rgba(0, 123, 255, 0.1); }
+.cg-btn.cg-hidden { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .cg-track { transition: none; }
 }
+
+/* Two aligned versions of an image; the .overlay-toggle button in the caption reveals the top one */
+.img-stack { position: relative; width: 100%; }
+.img-stack .img-overlay { position: absolute; inset: 0; visibility: hidden; }
+.show-overlay .img-overlay { visibility: visible; }
+.overlay-toggle {
+    font: inherit;
+    color: var(--primary-color);
+    background: none;
+    border: 1px solid var(--primary-color);
+    border-radius: 4px;
+    margin: -1px 0 -1px 4px;
+    padding: 0 6px;
+    cursor: pointer;
+}
+.overlay-toggle:hover, .overlay-toggle:focus-visible { background-color: rgba(0, 123, 255, 0.1); }
+.overlay-toggle[aria-pressed="true"] { color: var(--card-bg); background-color: var(--primary-color); }
 
 /* Navigation */
 .back-link {
